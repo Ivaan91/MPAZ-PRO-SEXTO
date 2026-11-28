@@ -234,16 +234,37 @@ fun PantallaHomeDocente(
         )
 
         // Crear contenido en el microservicio Académico
-                Button(
-                    onClick = {
-                        navController.navigate("crear_contenido_servidor")
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Crear contenido educativo")
-                }
+        Button(
+            onClick = {
+                navController.navigate("crear_contenido_servidor")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Crear contenido educativo")
+        }
 
-                Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
+
+        Button(
+            onClick = {
+                navController.navigate("crear_unidad_servidor")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Crear nueva unidad")
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Acceso a las unidades reales, estados y observaciones de UTP.
+        Button(
+            onClick = { navController.navigate("mis_unidades_servidor") },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Mis unidades y correcciones")
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         // CONFIGURACIÓN DE UNIDAD
         Card(

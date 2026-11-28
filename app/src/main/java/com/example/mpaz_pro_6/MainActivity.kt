@@ -500,6 +500,18 @@ fun AppNavigation(
             }
         }
 
+        composable(route = "mis_unidades_servidor") {
+            RutaProtegida(navController, "Docente") {
+                PantallaMisUnidadesServidor(navController)
+            }
+        }
+
+        composable(route = "crear_unidad_servidor") {
+            RutaProtegida(navController, "Docente") {
+                PantallaCrearUnidadServidor(navController)
+            }
+        }
+
         composable(
             route =
                 "configuracion_unidad"

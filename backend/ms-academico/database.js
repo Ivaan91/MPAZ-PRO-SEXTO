@@ -152,6 +152,24 @@ db.exec(`
 
 `);
 
+ // Migración: identificar al docente responsable de cada unidad
+const columnasUnidad = db.prepare(
+    "PRAGMA table_info(UNIDAD)"
+).all();
+
+const tieneDocente = columnasUnidad.some(
+    columna => columna.name === "id_docente"
+);
+
+if (!tieneDocente) {
+    db.exec(`
+        ALTER TABLE UNIDAD
+        ADD COLUMN id_docente INTEGER
+    `);
+
+    console.log("Columna id_docente incorporada a UNIDAD");
+}
+
 // Comprobar las tablas creadas
 const tablas = db.prepare(`
     SELECT name

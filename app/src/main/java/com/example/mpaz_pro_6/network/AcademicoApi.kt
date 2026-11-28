@@ -6,6 +6,7 @@ import retrofit2.http.Header
 import retrofit2.http.Body
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.PATCH
 
 // Contenido recibido desde SQLite mediante Node.js
 data class ContenidoAcademico(
@@ -127,8 +128,117 @@ data class DecisionUtpResponse(
     val idRevision: Int
 )
 
+data class AsignaturaCatalogo(
+    @SerializedName("id_asignatura")
+    val idAsignatura: Int,
+    val nombre: String
+)
+
+data class ObjetivoCatalogo(
+    @SerializedName("id_oa")
+    val idOa: Int,
+
+    @SerializedName("id_asignatura")
+    val idAsignatura: Int,
+
+    @SerializedName("codigo_oficial")
+    val codigoOficial: String,
+
+    val descripcion: String?
+)
+
+data class CatalogosResponse(
+    val asignaturas: List<AsignaturaCatalogo>,
+    val objetivos: List<ObjetivoCatalogo>
+)
+
+data class CrearUnidadRequest(
+    @SerializedName("id_asignatura")
+    val idAsignatura: Int,
+
+    @SerializedName("id_oa")
+    val idOa: Int,
+
+    val titulo: String,
+    val descripcion: String
+)
+
+data class UnidadCreadaResponse(
+    @SerializedName("id_unidad")
+    val idUnidad: Int,
+    val titulo: String,
+    val estado: String,
+    val version: Int
+)
+
+data class CrearUnidadResponse(
+    val mensaje: String,
+    val unidad: UnidadCreadaResponse
+)
+
+// Gestión definitiva de unidades y edición de contenidos.
+data class UnidadPropiaApi(
+    @SerializedName("id_unidad") val idUnidad: Int,
+    val titulo: String,
+    val estado: String,
+    val version: Int,
+    val asignatura: String,
+    val observacion: String?,
+    @SerializedName("resultado_ultima_revision") val resultadoUltimaRevision: String?,
+    @SerializedName("total_contenidos") val totalContenidos: Int
+)
+
+data class MisUnidadesResponse(val unidades: List<UnidadPropiaApi>)
+
+data class IniciarCorreccionResponse(
+    val mensaje: String,
+    val estado: String,
+    val version: Int
+)
+
+data class ContenidoEditableApi(
+    @SerializedName("id_contenido") val idContenido: Int,
+    val titulo: String,
+    val explicacion: String,
+    val estado: String
+)
+
+data class ContenidosUnidadResponse(val contenidos: List<ContenidoEditableApi>)
+
+data class EditarContenidoRequest(val titulo: String, val explicacion: String)
+
+data class EditarContenidoResponse(
+    val mensaje: String,
+    val contenido: ContenidoEditableApi
+)
+
 // Endpoints del microservicio Académico
 interface AcademicoApi {
+
+    @GET("unidades/mis")
+    suspend fun obtenerMisUnidades(
+        @Header("Authorization") autorizacion: String
+    ): MisUnidadesResponse
+
+    @POST("unidades/{id}/iniciar-correccion")
+    suspend fun iniciarCorreccion(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idUnidad: Int
+    ): IniciarCorreccionResponse
+
+    @GET("contenidos/unidad/{id}")
+    suspend fun obtenerContenidosDeUnidad(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idUnidad: Int
+    ): ContenidosUnidadResponse
+
+    @PATCH("contenidos/{id}")
+    suspend fun editarContenido(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idContenido: Int,
+        @Body contenido: EditarContenidoRequest
+    ): EditarContenidoResponse
+
 
     @GET("estudiante/contenidos")
     suspend fun obtenerContenidosAutorizados(
@@ -170,4 +280,16 @@ interface AcademicoApi {
         @Body decision: DecisionUtpRequest
     ): DecisionUtpResponse
 
+    // Consultar asignaturas y objetivos de aprendizaje
+    @GET("unidades/catalogos")
+    suspend fun obtenerCatalogos(
+        @Header("Authorization") autorizacion: String
+    ): CatalogosResponse
+
+    // Crear una unidad académica
+    @POST("unidades")
+    suspend fun crearUnidad(
+        @Header("Authorization") autorizacion: String,
+        @Body unidad: CrearUnidadRequest
+    ): CrearUnidadResponse
 }
