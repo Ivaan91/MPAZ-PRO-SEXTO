@@ -233,6 +233,17 @@ fun PantallaHomeDocente(
             modifier = Modifier.height(10.dp)
         )
 
+        // Crear contenido en el microservicio Académico
+                Button(
+                    onClick = {
+                        navController.navigate("crear_contenido_servidor")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Crear contenido educativo")
+                }
+
+                Spacer(Modifier.height(12.dp))
 
         // CONFIGURACIÓN DE UNIDAD
         Card(

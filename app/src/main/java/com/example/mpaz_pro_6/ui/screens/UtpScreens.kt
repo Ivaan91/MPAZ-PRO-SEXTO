@@ -151,6 +151,17 @@ fun PantallaHomeUTP(
             )
         )
 
+        // Acceso a las revisiones reales del backend
+                Button(
+                    onClick = {
+                        navController.navigate("revision_utp_servidor")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Revisar unidades del servidor")
+                }
+
+                Spacer(Modifier.height(16.dp))
 
         // -------------------------
         // ASIGNATURA

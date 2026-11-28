@@ -5,17 +5,31 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
 
-    // Dirección del backend durante desarrollo
-    private const val BASE_URL =
+    // Microservicio de Usuarios
+    private const val USUARIOS_URL =
         "http://127.0.0.1:3001/"
 
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(BASE_URL)
-        .addConverterFactory(
-            GsonConverterFactory.create()
-        )
+    // Microservicio Académico
+    private const val ACADEMICO_URL =
+        "http://127.0.0.1:3002/"
+
+    // Conexión con Usuarios
+    private val retrofitUsuarios = Retrofit.Builder()
+        .baseUrl(USUARIOS_URL)
+        .addConverterFactory(GsonConverterFactory.create())
         .build()
 
+    // Conexión con Académico
+    private val retrofitAcademico = Retrofit.Builder()
+        .baseUrl(ACADEMICO_URL)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+
+    // API de autenticación
     val authApi: AuthApi =
-        retrofit.create(AuthApi::class.java)
+        retrofitUsuarios.create(AuthApi::class.java)
+
+    // API académica
+    val academicoApi: AcademicoApi =
+        retrofitAcademico.create(AcademicoApi::class.java)
 }

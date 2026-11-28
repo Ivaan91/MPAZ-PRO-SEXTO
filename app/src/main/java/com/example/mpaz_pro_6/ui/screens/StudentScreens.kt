@@ -698,6 +698,17 @@ fun PantallaHomeEstudiante(
             )
         )
 
+        // Consultar contenidos reales desde Node.js
+                Button(
+                    onClick = {
+                        navController.navigate("contenidos_servidor")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Ver contenidos autorizados")
+                }
+
+                Spacer(Modifier.height(16.dp))
 
         // -------------------------
         // ASIGNATURAS

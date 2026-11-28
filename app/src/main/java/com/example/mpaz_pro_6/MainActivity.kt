@@ -281,6 +281,11 @@ fun AppNavigation(
             }
         }
 
+        composable(route = "contenidos_servidor") {
+            RutaProtegida(navController, "Estudiante") {
+                PantallaContenidosServidor(navController)
+            }
+        }
 
         composable(
 
@@ -489,6 +494,11 @@ fun AppNavigation(
             }
         }
 
+        composable(route = "crear_contenido_servidor") {
+            RutaProtegida(navController, "Docente") {
+                PantallaCrearContenidoServidor(navController)
+            }
+        }
 
         composable(
             route =
@@ -538,6 +548,12 @@ fun AppNavigation(
                 PantallaHomeUTP(
                     navController
                 )
+            }
+        }
+
+        composable(route = "revision_utp_servidor") {
+            RutaProtegida(navController, "UTP") {
+                PantallaRevisionUtpServidor(navController)
             }
         }
     }
