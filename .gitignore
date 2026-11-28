@@ -18,3 +18,13 @@ local.properties
 *.keystore
 keystore.properties
 .kotlin/
+# Dependencias de Node.js
+**/node_modules/
+
+# Variables privadas del backend
+**/.env
+
+# Bases de datos locales
+**/*.db
+**/*.db-shm
+**/*.db-wal

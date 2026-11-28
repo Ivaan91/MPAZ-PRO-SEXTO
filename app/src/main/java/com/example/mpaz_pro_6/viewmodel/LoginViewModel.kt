@@ -8,6 +8,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.mpaz_pro_6.network.LoginRequest
+import com.example.mpaz_pro_6.network.RetrofitClient
+import com.example.mpaz_pro_6.network.SesionActual
+import retrofit2.HttpException
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+
 
 
 data class LoginUiState(
@@ -80,54 +87,92 @@ class LoginViewModel(
                 errorClave == null
     }
 
-
     fun iniciarSesion(
         onLoginCorrecto: (String) -> Unit
     ) {
-
+        // Verificar los campos del formulario
         if (!validarCampos()) {
             return
         }
 
         viewModelScope.launch {
 
-            _uiState.value =
-                _uiState.value.copy(
-                    cargando = true,
-                    errorGeneral = null
-                )
+            _uiState.value = _uiState.value.copy(
+                cargando = true,
+                errorGeneral = null
+            )
+
             val estado = _uiState.value
 
-            val usuarioEncontrado =
-                usuarioDao.validarLogin(
-                    estado.usuario.trim(),
-                    estado.clave
+            try {
+                // Enviar credenciales al backend Node.js
+                val respuesta = RetrofitClient.authApi.iniciarSesion(
+                    LoginRequest(
+                        usuario = estado.usuario.trim(),
+                        clave = estado.clave
+                    )
                 )
 
-            if (usuarioEncontrado == null) {
-
-                _uiState.value =
-                    _uiState.value.copy(
-                        cargando = false,
-                        errorGeneral = "Usuario o clave incorrectos."
+                // Comprobar la respuesta recibida
+                if (respuesta.token.isBlank() ||
+                    respuesta.usuario.rol !in listOf(
+                        "Estudiante", "Docente", "UTP"
                     )
+                ) {
+                    _uiState.value = _uiState.value.copy(
+                        errorGeneral = "Respuesta de sesión no válida."
+                    )
+                    return@launch
+                }
 
-                return@launch
-            }
+                // Guardar la sesión temporalmente
+                SesionActual.guardar(
+                    nuevoToken = respuesta.token,
+                    nuevoId = respuesta.usuario.id,
+                    nuevoRol = respuesta.usuario.rol
+                )
 
-            _uiState.value =
-                _uiState.value.copy(
-                    cargando = false,
+                _uiState.value = _uiState.value.copy(
                     errorGeneral = null
                 )
 
-            onLoginCorrecto(
-                usuarioEncontrado.rol
-            )
+                // Mantener la navegación actual por rol
+                onLoginCorrecto(respuesta.usuario.rol)
+
+            } catch (e: HttpException) {
+
+                _uiState.value = _uiState.value.copy(
+                    errorGeneral = when (e.code()) {
+                        400, 401 -> "Usuario o clave incorrectos."
+                        else -> "Error del servidor (${e.code()})."
+                    }
+                )
+
+            } catch (e: IOException) {
+
+                _uiState.value = _uiState.value.copy(
+                    errorGeneral = "No se pudo conectar con el servidor."
+                )
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+
+                _uiState.value = _uiState.value.copy(
+                    errorGeneral = "Ocurrió un error al iniciar sesión."
+                )
+
+            } finally {
+
+                _uiState.value = _uiState.value.copy(
+                    cargando = false
+                )
+            }
         }
     }
-}
 
+}
 
 class LoginViewModelFactory(
     private val usuarioDao: UsuarioDao

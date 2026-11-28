@@ -8,6 +8,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.mpaz_pro_6.ui.theme.Paleta
+import com.example.mpaz_pro_6.network.SesionActual
+
 
 
 @Composable
@@ -17,30 +19,21 @@ fun BotonCerrarSesion(
 ) {
 
     TextButton(
+
         onClick = {
 
-            navController.navigate(
-                "login"
-            ) {
+            // Eliminar el JWT y los datos de la sesión
+            SesionActual.cerrar()
 
-                /*
-                 * Eliminamos la pantalla principal
-                 * del usuario anterior del historial.
-                 *
-                 * Así no se puede volver a la sesión
-                 * anterior usando el botón Atrás.
-                 */
-                popUpTo(
-                    rutaHome
-                ) {
+            // Regresar al inicio de sesión
+            navController.navigate("login") {
 
-                    inclusive =
-                        true
+                // Eliminar la pantalla principal del historial
+                popUpTo(rutaHome) {
+                    inclusive = true
                 }
 
-
-                launchSingleTop =
-                    true
+                launchSingleTop = true
             }
         },
 

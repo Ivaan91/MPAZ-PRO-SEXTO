@@ -10,13 +10,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.mpaz_pro_6.data.AppDatabase
 import com.example.mpaz_pro_6.data.UsuarioDao
+import com.example.mpaz_pro_6.network.SesionActual
 import com.example.mpaz_pro_6.model.Etapa
 import com.example.mpaz_pro_6.model.GestionAcademicaRepository
 import com.example.mpaz_pro_6.model.ProgresoRepository
@@ -271,9 +274,11 @@ fun AppNavigation(
                 "home_estudiante"
         ) {
 
-            PantallaHomeEstudiante(
-                navController
-            )
+            RutaProtegida(navController, "Estudiante") {
+                PantallaHomeEstudiante(
+                    navController
+                )
+            }
         }
 
 
@@ -297,16 +302,18 @@ fun AppNavigation(
         ) { entrada ->
 
 
-            PantallaDetalleUnidad(
+            RutaProtegida(navController, "Estudiante") {
+                PantallaDetalleUnidad(
 
-                navController,
+                    navController,
 
-                entrada.arguments
-                    ?.getString(
-                        "asignaturaId"
-                    )
-                    ?: "3"
-            )
+                    entrada.arguments
+                        ?.getString(
+                            "asignaturaId"
+                        )
+                        ?: "3"
+                )
+            }
         }
 
 
@@ -339,22 +346,24 @@ fun AppNavigation(
         ) { entrada ->
 
 
-            PantallaContenido(
+            RutaProtegida(navController, "Estudiante") {
+                PantallaContenido(
 
-                navController,
+                    navController,
 
-                entrada.arguments
-                    ?.getString(
-                        "asignaturaId"
-                    )
-                    ?: "3",
+                    entrada.arguments
+                        ?.getString(
+                            "asignaturaId"
+                        )
+                        ?: "3",
 
-                entrada.arguments
-                    ?.getInt(
-                        "indice"
-                    )
-                    ?: 0
-            )
+                    entrada.arguments
+                        ?.getInt(
+                            "indice"
+                        )
+                        ?: 0
+                )
+            }
         }
 
 
@@ -387,25 +396,27 @@ fun AppNavigation(
         ) { entrada ->
 
 
-            PantallaQuiz(
+            RutaProtegida(navController, "Estudiante") {
+                PantallaQuiz(
 
-                navController,
-
-                entrada.arguments
-                    ?.getString(
-                        "asignaturaId"
-                    )
-                    ?: "3",
-
-                Etapa.desdeRuta(
+                    navController,
 
                     entrada.arguments
                         ?.getString(
-                            "etapa"
+                            "asignaturaId"
                         )
-                        ?: ""
+                        ?: "3",
+
+                    Etapa.desdeRuta(
+
+                        entrada.arguments
+                            ?.getString(
+                                "etapa"
+                            )
+                            ?: ""
+                    )
                 )
-            )
+            }
         }
 
 
@@ -438,25 +449,27 @@ fun AppNavigation(
         ) { entrada ->
 
 
-            PantallaResultadoPrueba(
+            RutaProtegida(navController, "Estudiante") {
+                PantallaResultadoPrueba(
 
-                navController,
-
-                entrada.arguments
-                    ?.getString(
-                        "asignaturaId"
-                    )
-                    ?: "3",
-
-                Etapa.desdeRuta(
+                    navController,
 
                     entrada.arguments
                         ?.getString(
-                            "etapa"
+                            "asignaturaId"
                         )
-                        ?: ""
+                        ?: "3",
+
+                    Etapa.desdeRuta(
+
+                        entrada.arguments
+                            ?.getString(
+                                "etapa"
+                            )
+                            ?: ""
+                    )
                 )
-            )
+            }
         }
 
 
@@ -469,9 +482,11 @@ fun AppNavigation(
                 "home_docente"
         ) {
 
-            PantallaHomeDocente(
-                navController
-            )
+            RutaProtegida(navController, "Docente") {
+                PantallaHomeDocente(
+                    navController
+                )
+            }
         }
 
 
@@ -480,16 +495,20 @@ fun AppNavigation(
                 "configuracion_unidad"
         ) {
 
-            PantallaConfiguracionUnidad(
-                navController
-            )
+            RutaProtegida(navController, "Docente") {
+                PantallaConfiguracionUnidad(
+                    navController
+                )
+            }
         }
 
 
         composable(
             route = "lista_informes"
         ) {
-            PantallaListaInformes(navController)
+            RutaProtegida(navController, "Docente") {
+                PantallaListaInformes(navController)
+            }
         }
 
         composable(
@@ -500,7 +519,9 @@ fun AppNavigation(
                 }
             )
         ) {
-            PantallaInformePedagogico(navController)
+            RutaProtegida(navController, "Docente") {
+                PantallaInformePedagogico(navController)
+            }
         }
 
 
@@ -513,9 +534,39 @@ fun AppNavigation(
                 "home_utp"
         ) {
 
-            PantallaHomeUTP(
-                navController
-            )
+            RutaProtegida(navController, "UTP") {
+                PantallaHomeUTP(
+                    navController
+                )
+            }
+        }
+    }
+}
+
+// Comprueba la sesion de Android antes de mostrar una pantalla protegida.
+// La autorizacion definitiva de cada API debe realizarla el backend.
+@Composable
+private fun RutaProtegida(
+    navController: NavHostController,
+    rolPermitido: String,
+    contenido: @Composable () -> Unit
+) {
+    val autorizado = !SesionActual.token.isNullOrBlank() &&
+            SesionActual.rol == rolPermitido
+
+    if (autorizado) {
+        contenido()
+    } else {
+        // No se dibuja el contenido de la ruta sin autorizacion.
+        LaunchedEffect(navController, rolPermitido) {
+            navController.navigate("login") {
+                // Limpia las pantallas anteriores, incluso si se llego
+                // a este destino mediante una navegacion no prevista.
+                popUpTo(navController.graph.id) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
         }
     }
 }
