@@ -17,6 +17,12 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.example.mpaz_pro_6.repository.ResultadosRepository
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +52,67 @@ fun PantallaDetalleUnidadServidor(
     var recarga by remember { mutableIntStateOf(0) }
     var mostrarContenidos by remember(idUnidad) { mutableStateOf(false) }
     var mostrarActividades by remember(idUnidad) { mutableStateOf(false) }
+
+    // Gestion de Resultados: informacion real por unidad (puerto 3003).
+    val resultadosRepository = remember { ResultadosRepository() }
+    val scope = rememberCoroutineScope()
+    var progresoUnidad by remember(idUnidad) { mutableStateOf<ProgresoUnidadApi?>(null) }
+    var historiales by remember(idUnidad) {
+        mutableStateOf<Map<Int, HistorialIntentosResponse>>(emptyMap())
+    }
+    var cargandoProgreso by remember(idUnidad) { mutableStateOf(true) }
+    var errorProgreso by remember(idUnidad) { mutableStateOf<String?>(null) }
+    var guardandoContenido by remember(idUnidad) { mutableStateOf<Int?>(null) }
+    var avisoContenido by remember(idUnidad) { mutableStateOf<String?>(null) }
+    var errorContenido by remember(idUnidad) { mutableStateOf<String?>(null) }
+
+    // Al regresar desde la pantalla de actividades se actualizan los intentos.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, evento ->
+            if (evento == Lifecycle.Event.ON_RESUME) recarga++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(idUnidad, recarga) {
+        cargandoProgreso = true
+        errorProgreso = null
+        try {
+            val actual = resultadosRepository.obtenerMiProgreso()
+                .unidades.firstOrNull { it.idUnidad == idUnidad }
+            progresoUnidad = actual
+
+            // La calificacion del ultimo intento NO es el porcentaje de avance.
+            val resultados = mutableMapOf<Int, HistorialIntentosResponse>()
+            actual?.actividades
+                ?.filter { it.intentosRealizados > 0 }
+                ?.forEach { estado ->
+                    try {
+                        resultados[estado.idActividad] =
+                            resultadosRepository.obtenerIntentos(estado.idActividad)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Sin historial, aun mostramos intentos y avance real.
+                    }
+                }
+            historiales = resultados
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            progresoUnidad = null
+            historiales = emptyMap()
+            errorProgreso = "No se pudo obtener el progreso (HTTP ${e.code()})."
+        } catch (_: Exception) {
+            progresoUnidad = null
+            historiales = emptyMap()
+            errorProgreso = "No se pudo conectar con Gestion de Resultados."
+        } finally {
+            cargandoProgreso = false
+        }
+    }
 
     LaunchedEffect(idUnidad, recarga) {
         cargando = true
@@ -125,12 +192,49 @@ fun PantallaDetalleUnidadServidor(
                         Text(datos.unidad, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                             color = Paleta.Texto, modifier = Modifier.padding(vertical = 4.dp))
                         Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Progreso pendiente de Gestión de Resultados",
-                            fontSize = 12.sp,
-                            color = Paleta.AzulOscuro
-                        )
+                        if (cargandoProgreso) {
+                            Text("Consultando avance de esta unidad...",
+                                fontSize = 12.sp, color = Paleta.AzulOscuro)
+                        } else if (progresoUnidad != null) {
+                            val avance = progresoUnidad!!
+                            Text("${avance.porcentajeAvance}% de avance en esta unidad",
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                color = Paleta.AzulOscuro)
+                            Spacer(Modifier.height(8.dp))
+                            LinearProgressIndicator(
+                                progress = { (avance.porcentajeAvance / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Paleta.Azul,
+                                trackColor = Color.White
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "${avance.contenidosCompletados.size} de ${avance.totalContenidos} contenidos " +
+                                        "· ${avance.actividadesCompletadas} de ${avance.totalActividades} actividades respondidas",
+                                fontSize = 12.sp, color = Paleta.AzulOscuro
+                            )
+                        } else {
+                            Text(
+                                errorProgreso ?: "Aun no hay datos de avance para esta unidad.",
+                                fontSize = 12.sp, color = Paleta.AzulOscuro
+                            )
+                        }
                     }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                BotonActualizarMPAZ(
+                    texto = "Actualizar progreso",
+                    enabled = !cargandoProgreso && guardandoContenido == null,
+                    onClick = { recarga++ }
+                )
+                avisoContenido?.let {
+                    Spacer(Modifier.height(8.dp))
+                    AvisoInteriorMPAZ(it, exito = true)
+                }
+                errorContenido?.let {
+                    Spacer(Modifier.height(8.dp))
+                    AvisoInteriorMPAZ(it, esError = true)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -192,6 +296,45 @@ fun PantallaDetalleUnidadServidor(
                                     Text("Idea clave: $it", color = Paleta.AmbarOscuro,
                                         fontSize = 13.sp, lineHeight = 20.sp)
                                 }
+                                Spacer(Modifier.height(12.dp))
+                                val completado = progresoUnidad?.contenidosCompletados
+                                    ?.contains(contenido.idContenido) == true
+                                if (completado) {
+                                    Text("✓ Contenido completado", color = Paleta.VerdeOscuro,
+                                        fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                guardandoContenido = contenido.idContenido
+                                                avisoContenido = null
+                                                errorContenido = null
+                                                try {
+                                                    val respuesta = resultadosRepository
+                                                        .completarContenido(contenido.idContenido)
+                                                    avisoContenido = respuesta.mensaje
+                                                    recarga++
+                                                } catch (e: CancellationException) {
+                                                    throw e
+                                                } catch (e: HttpException) {
+                                                    errorContenido = "No se pudo guardar (HTTP ${e.code()})."
+                                                } catch (_: Exception) {
+                                                    errorContenido = "No se pudo guardar el contenido. " +
+                                                            "Verifica la conexion con Resultados."
+                                                } finally {
+                                                    guardandoContenido = null
+                                                }
+                                            }
+                                        },
+                                        enabled = !cargandoProgreso && progresoUnidad != null &&
+                                                guardandoContenido == null,
+                                        colors = ButtonDefaults.buttonColors(containerColor = Paleta.Azul),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(if (guardandoContenido == contenido.idContenido)
+                                            "Guardando..." else "Marcar como estudiado")
+                                    }
+                                }
                             }
                         }
                     }
@@ -204,8 +347,10 @@ fun PantallaDetalleUnidadServidor(
                     detalle = if (actividades.isEmpty()) "Aún no hay actividades publicadas"
                     else {
                         val cantidad = actividades.sumOf { it.preguntas.size }
-                        if (cantidad == 1) "1 pregunta · consulta"
-                        else "$cantidad preguntas · consulta"
+                        val respondidas = progresoUnidad?.actividades
+                            ?.count { it.completada } ?: 0
+                        val preguntas = if (cantidad == 1) "1 pregunta" else "$cantidad preguntas"
+                        "$preguntas · $respondidas de ${actividades.size} actividades respondidas"
                     },
                     disponible = actividades.isNotEmpty(),
                     expandido = mostrarActividades,
@@ -223,6 +368,28 @@ fun PantallaDetalleUnidadServidor(
                                 Text(actividad.instrucciones, fontSize = 12.sp, color = Paleta.TextoSuave)
                                 Text("Máximo de intentos: ${actividad.maxIntentos}",
                                     fontSize = 12.sp, color = Paleta.TextoSuave)
+                                val estado = progresoUnidad?.actividades
+                                    ?.firstOrNull { it.idActividad == actividad.idActividad }
+                                if (estado != null) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        if (estado.completada) "Actividad respondida" else "Actividad pendiente",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (estado.completada) Paleta.VerdeOscuro else Paleta.AzulOscuro
+                                    )
+                                    Text(
+                                        "Intentos restantes: ${estado.intentosRestantes} de ${estado.maxIntentos}",
+                                        fontSize = 12.sp, color = Paleta.TextoSuave
+                                    )
+                                    historiales[actividad.idActividad]?.intentos?.lastOrNull()?.let { ultimo ->
+                                        Text(
+                                            "Ultimo resultado: ${ultimo.porcentaje.roundToInt()}% " +
+                                                    "(intento ${ultimo.numeroIntento})",
+                                            fontSize = 13.sp, color = Paleta.AzulOscuro
+                                        )
+                                    }
+                                }
                                 actividad.preguntas.forEachIndexed { i, pregunta ->
                                     Spacer(Modifier.height(8.dp))
                                     Text("${i + 1}. ${pregunta.enunciado}", color = Paleta.Texto)
@@ -230,6 +397,20 @@ fun PantallaDetalleUnidadServidor(
                                         Text("• ${alternativa.texto}", color = Paleta.Texto)
                                     }
                                 }
+                                Spacer(Modifier.height(12.dp))
+                                Button(
+                                    onClick = {
+                                        navController.navigate("actividades_estudiante_servidor")
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Paleta.Azul)
+                                ) {
+                                    Text("Ir a resolver la actividad")
+                                }
+                                Text(
+                                    "En la lista de actividades, selecciona «${actividad.titulo}».",
+                                    fontSize = 11.sp, color = Paleta.TextoSuave
+                                )
                             }
                         }
                     }
@@ -239,7 +420,7 @@ fun PantallaDetalleUnidadServidor(
                     icono = Icons.Default.EmojiEvents,
                     etiqueta = "Desafío",
                     titulo = "Desafío de aplicación",
-                    detalle = "Estará disponible con Gestión de Resultados",
+                    detalle = "Etapa no habilitada por ahora",
                     disponible = false,
                     onClick = {}
                 )
@@ -247,7 +428,7 @@ fun PantallaDetalleUnidadServidor(
                     icono = Icons.Default.Quiz,
                     etiqueta = "Prueba final",
                     titulo = "Comprueba lo aprendido",
-                    detalle = "Los intentos y resultados aún no están habilitados",
+                    detalle = "Prueba final no habilitada por ahora",
                     disponible = false,
                     onClick = {}
                 )
