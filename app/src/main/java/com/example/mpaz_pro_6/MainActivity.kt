@@ -287,6 +287,31 @@ fun AppNavigation(
             }
         }
 
+        composable(route = "actividades_estudiante_servidor") {
+            RutaProtegida(navController, "Estudiante") {
+                PantallaActividadesEstudiante(navController)
+            }
+        }
+
+        composable(
+            route = "unidad_servidor/{unidadId}",
+            arguments = listOf(
+                navArgument("unidadId") {
+                    type = NavType.IntType
+                }
+            )
+        ) { entrada ->
+
+            RutaProtegida(navController, "Estudiante") {
+
+                PantallaDetalleUnidadServidor(
+                    navController = navController,
+                    idUnidad = entrada.arguments
+                        ?.getInt("unidadId") ?: 0
+                )
+            }
+        }
+
         composable(
 
             route =
@@ -503,6 +528,18 @@ fun AppNavigation(
         composable(route = "mis_unidades_servidor") {
             RutaProtegida(navController, "Docente") {
                 PantallaMisUnidadesServidor(navController)
+            }
+        }
+
+        composable(route = "asignaciones_servidor") {
+            RutaProtegida(navController, "Docente") {
+                PantallaAsignacionesServidor(navController)
+            }
+        }
+
+        composable(route = "actividades_docente_servidor") {
+            RutaProtegida(navController, "Docente") {
+                PantallaActividadesDocente(navController)
             }
         }
 

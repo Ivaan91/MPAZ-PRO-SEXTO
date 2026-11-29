@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 const express = require("express");
-require("./database");
+const db = require("./database");
 
 const authRoutes = require("./authRoutes");
 const { autenticar, autorizar } = require("./authMiddleware");
@@ -30,6 +30,40 @@ app.get("/auth/me", autenticar, (req, res) => {
         usuario: req.usuario
     });
 });
+
+app.get(
+    "/auth/estudiantes",
+    autenticar,
+    autorizar("Docente", "UTP"),
+    (req, res) => {
+        try {
+            const estudiantes = db.prepare(`
+                SELECT
+                    u.id_usuario AS id_estudiante,
+                    u.nombre,
+                    u.curso_ficticio
+                FROM USUARIO u
+                JOIN ROL r
+                    ON r.id_rol = u.id_rol
+                WHERE r.nombre = 'Estudiante'
+                  AND u.activo = 1
+                ORDER BY u.nombre
+            `).all();
+
+            return res.json({ estudiantes });
+
+        } catch (error) {
+            console.error(
+                "Error al consultar estudiantes:",
+                error
+            );
+
+            return res.status(500).json({
+                mensaje: "Error al obtener estudiantes"
+            });
+        }
+    }
+);
 
 // Ruta exclusiva del Estudiante
 app.get(

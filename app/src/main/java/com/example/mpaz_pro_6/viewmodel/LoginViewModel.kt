@@ -129,7 +129,8 @@ class LoginViewModel(
                 SesionActual.guardar(
                     nuevoToken = respuesta.token,
                     nuevoId = respuesta.usuario.id,
-                    nuevoRol = respuesta.usuario.rol
+                    nuevoRol = respuesta.usuario.rol,
+                    nuevoNombre = respuesta.usuario.nombre
                 )
 
                 _uiState.value = _uiState.value.copy(

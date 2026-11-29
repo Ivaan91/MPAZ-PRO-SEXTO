@@ -27,6 +27,10 @@ fun PantallaRevisionUtpServidor(
         mutableStateOf<DetalleRevisionResponse?>(null)
     }
 
+    var actividadesRevision by remember {
+        mutableStateOf<List<ActividadAcademicaApi>>(emptyList())
+    }
+
     var observacion by rememberSaveable {
         mutableStateOf("")
     }
@@ -122,12 +126,24 @@ fun PantallaRevisionUtpServidor(
                                     val token = SesionActual.token
                                         ?: error("Sesión no disponible")
 
-                                    detalle = RetrofitClient.academicoApi
+                                    detalle = null
+                                    actividadesRevision = emptyList()
+
+                                    val nuevoDetalle = RetrofitClient.academicoApi
                                         .obtenerDetalleUtp(
                                             "Bearer $token",
                                             unidad.idUnidad
                                         )
 
+                                    val nuevasActividades = RetrofitClient.academicoApi
+                                        .obtenerActividadesUtp(
+                                            "Bearer $token",
+                                            unidad.idUnidad
+                                        )
+                                        .actividades
+
+                                    detalle = nuevoDetalle
+                                    actividadesRevision = nuevasActividades
                                     observacion = ""
 
                                 } catch (e: CancellationException) {
@@ -180,6 +196,64 @@ fun PantallaRevisionUtpServidor(
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                "Actividades de la unidad",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            if (actividadesRevision.isEmpty()) {
+                Text("Esta unidad no tiene actividades registradas.")
+            }
+
+            actividadesRevision.forEach { actividad ->
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+
+                        Text(
+                            actividad.titulo,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        Text(actividad.instrucciones)
+
+                        Text(
+                            "Máximo de intentos: ${actividad.maxIntentos}"
+                        )
+
+                        actividad.preguntas.forEachIndexed {
+                                indice, pregunta ->
+
+                            Spacer(Modifier.height(8.dp))
+
+                            Text("${indice + 1}. ${pregunta.enunciado}")
+
+                            Text(
+                                "OA: ${pregunta.objetivo} · " +
+                                        "Dificultad: ${pregunta.dificultad}"
+                            )
+
+                            pregunta.alternativas.forEach { alternativa ->
+
+                                val correcta = alternativa.esCorrecta == 1
+
+                                Text(
+                                    "${alternativa.orden}. " +
+                                            alternativa.texto +
+                                            if (correcta) " ✓ Correcta" else ""
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = observacion,
                 onValueChange = {
@@ -225,6 +299,7 @@ fun PantallaRevisionUtpServidor(
                         }
 
                         detalle = null
+                        actividadesRevision = emptyList()
                         observacion = ""
 
                     } catch (e: CancellationException) {

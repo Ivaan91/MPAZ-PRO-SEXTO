@@ -7,6 +7,8 @@ const contenidoRoutes = require("./contenidoRoutes");
 const unidadRoutes = require("./unidadRoutes");
 const utpRoutes = require("./utpRoutes");
 const estudianteRoutes = require("./estudianteRoutes");
+const asignacionRoutes = require("./asignacionRoutes");
+const actividadRoutes = require("./actividadRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -20,6 +22,8 @@ app.use("/unidades", unidadRoutes);
 app.use("/utp", utpRoutes);
 // Rutas exclusivas de Estudiantes
 app.use("/estudiante", estudianteRoutes);
+app.use("/asignaciones", asignacionRoutes);
+app.use("/actividades", actividadRoutes);
 
 // Comprobar el funcionamiento del microservicio
 app.get("/health", (req, res) => {

@@ -47,7 +47,7 @@ const cargarDatos = db.transaction(() => {
     `).run(
         asignatura.id_asignatura,
         "CN06 OA 13",
-        "Descripción provisional del OA para pruebas"
+        ""Demostrar, mediante la investigación experimental, los cambios de estado de la materia, como fusión, evaporación, ebullición, condensación, solidificación y sublimación.""
     );
 
     const oa = db.prepare(`

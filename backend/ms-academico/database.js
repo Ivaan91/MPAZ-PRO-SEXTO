@@ -170,6 +170,22 @@ if (!tieneDocente) {
     console.log("Columna id_docente incorporada a UNIDAD");
 }
 
+const actualizarOAOficial = db.prepare(`
+    UPDATE OBJETIVO_APRENDIZAJE
+    SET
+        descripcion = ?,
+        eje_curricular = ?
+    WHERE codigo_oficial = ?
+      AND descripcion = ?
+`);
+
+actualizarOAOficial.run(
+    "Demostrar, mediante la investigación experimental, los cambios de estado de la materia, como fusión, evaporación, ebullición, condensación, solidificación y sublimación.",
+    "Ciencias Físicas y Químicas",
+    "CN06 OA 13",
+    "Descripción provisional del OA para pruebas"
+);
+
 // Comprobar las tablas creadas
 const tablas = db.prepare(`
     SELECT name

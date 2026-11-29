@@ -27,9 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
-import com.example.mpaz_pro_6.model.GestionAcademicaRepository
-import com.example.mpaz_pro_6.model.MockRepository
-import com.example.mpaz_pro_6.model.ProgresoRepository
+import com.example.mpaz_pro_6.network.ContenidoAcademico
+import com.example.mpaz_pro_6.network.RetrofitClient
+import com.example.mpaz_pro_6.network.SesionActual
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import java.io.IOException
 import com.example.mpaz_pro_6.ui.theme.Paleta
 import com.example.mpaz_pro_6.util.NotificationHelper
 import java.text.SimpleDateFormat
@@ -47,51 +50,45 @@ fun PantallaHomeEstudiante(
         LocalContext.current
 
 
-    val asignaturasDisponibles =
-        MockRepository
-            .asignaturas
-            .filter {
+    var contenidosServidor by remember {
+        mutableStateOf<List<ContenidoAcademico>>(emptyList())
+    }
+    var cargandoAsignaturas by remember { mutableStateOf(true) }
+    var errorAsignaturas by remember { mutableStateOf<String?>(null) }
+    var recargaAsignaturas by remember { mutableIntStateOf(0) }
 
-                GestionAcademicaRepository
-                    .unidadDisponibleEstudiante(
-                        it.id
-                    )
-            }
-
-
-    val avanceGeneral =
-
-        if (
-            asignaturasDisponibles
-                .isEmpty()
-        ) {
-
-            0f
-
-        } else {
-
-            asignaturasDisponibles
-                .map {
-
-                    ProgresoRepository
-                        .avance(
-                            it.id
-                        )
-                }
-                .average()
-                .toFloat()
+    LaunchedEffect(recargaAsignaturas) {
+        cargandoAsignaturas = true
+        errorAsignaturas = null
+        try {
+            val token = SesionActual.token
+                ?: throw IllegalStateException("Sesión no disponible")
+            contenidosServidor = RetrofitClient.academicoApi
+                .obtenerContenidosAutorizados("Bearer $token")
+                .contenidos
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            contenidosServidor = emptyList()
+            errorAsignaturas = "Error del servidor: HTTP ${e.code()}"
+        } catch (e: IOException) {
+            contenidosServidor = emptyList()
+            errorAsignaturas = "No hay conexión con Gestión Académica."
+        } catch (e: Exception) {
+            contenidosServidor = emptyList()
+            errorAsignaturas = "No se pudieron consultar tus asignaturas."
+        } finally {
+            cargandoAsignaturas = false
         }
+    }
 
-
-    val asignaturaSugerida =
-        asignaturasDisponibles
-            .minByOrNull {
-
-                ProgresoRepository
-                    .avance(
-                        it.id
-                    )
-            }
+    val unidadesDisponibles = contenidosServidor.distinctBy { it.idUnidad }
+    val asignaturaSugerida = unidadesDisponibles.firstOrNull()
+    val nombreEstudiante = SesionActual.nombre?.trim().orEmpty()
+        .ifBlank { "Estudiante" }
+    val inicialesEstudiante = nombreEstudiante.split(" ")
+        .filter { it.isNotBlank() }.take(2)
+        .joinToString("") { it.first().uppercase() }
 
 
     val fechaActual =
@@ -156,7 +153,7 @@ fun PantallaHomeEstudiante(
 
                             context,
 
-                            sugerida.nombre
+                            sugerida.asignatura
                         )
 
 
@@ -245,7 +242,7 @@ fun PantallaHomeEstudiante(
 
                     Text(
                         text =
-                            "SC",
+                            inicialesEstudiante,
 
                         color =
                             Paleta.AzulOscuro,
@@ -279,7 +276,7 @@ fun PantallaHomeEstudiante(
 
                     Text(
                         text =
-                            "¡Hola, Sofía!",
+                            "¡Hola, ${nombreEstudiante.substringBefore(" ")}!",
 
                         fontSize =
                             22.sp,
@@ -312,130 +309,48 @@ fun PantallaHomeEstudiante(
 
 
         // -------------------------
-        // PROGRESO
+        // PROGRESO — se conserva el diseño original.
+        // No se inventan porcentajes: ms-resultados aportará el progreso real.
         // -------------------------
-
         Card(
-            modifier =
-                Modifier.fillMaxWidth(),
-
-            colors =
-                CardDefaults
-                    .cardColors(
-                        containerColor =
-                            Paleta.AzulOscuro
-                    ),
-
-            shape =
-                RoundedCornerShape(
-                    16.dp
-                )
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
+            shape = RoundedCornerShape(16.dp)
         ) {
-
-            Column(
-                modifier =
-                    Modifier.padding(
-                        18.dp
-                    )
-            ) {
-
+            Column(modifier = Modifier.padding(18.dp)) {
                 Text(
-                    text =
-                        "Tu avance general",
-
-                    color =
-                        Color.White,
-
-                    fontSize =
-                        13.sp
+                    text = "Tu avance general",
+                    color = Color.White,
+                    fontSize = 13.sp
                 )
-
-
                 Text(
-                    text =
-                        "${(avanceGeneral * 100).toInt()}%",
-
-                    color =
-                        Color.White,
-
-                    fontSize =
-                        34.sp,
-
-                    fontWeight =
-                        FontWeight.Bold
+                    text = "—",
+                    color = Color.White,
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.Bold
                 )
-
-
-                Spacer(
-                    Modifier.height(
-                        6.dp
-                    )
-                )
-
-
+                Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(
-                    progress = {
-                        avanceGeneral
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    color =
-                        Paleta.Ambar,
-
-                    trackColor =
-                        Color.White.copy(
-                            alpha = 0.3f
-                        )
+                    progress = { 0f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Paleta.Ambar,
+                    trackColor = Color.White.copy(alpha = 0.3f)
                 )
-
-
-                Spacer(
-                    Modifier.height(
-                        10.dp
-                    )
-                )
-
-
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text =
-
-                        if (
-                            asignaturasDisponibles
-                                .isEmpty()
-                        ) {
-
-                            "Aún no tienes unidades autorizadas por UTP."
-
-                        } else if (
-                            avanceGeneral ==
-                            0f
-                        ) {
-
-                            "Ya tienes contenido disponible para comenzar."
-
-                        } else {
-
-                            "Vas muy bien. ¡Sigue avanzando!"
-                        },
-
-                    color =
-                        Color.White,
-
-                    fontSize =
-                        12.sp
+                    text = if (cargandoAsignaturas) {
+                        "Consultando tus asignaturas…"
+                    } else {
+                        "${unidadesDisponibles.size} unidades · ${contenidosServidor.size} contenidos. " +
+                                "El avance se calculará con Gestión de Resultados."
+                    },
+                    color = Color.White,
+                    fontSize = 12.sp
                 )
             }
         }
 
-
-        Spacer(
-            Modifier.height(
-                16.dp
-            )
-        )
-
+        Spacer(Modifier.height(16.dp))
 
         // -------------------------
         // NOTIFICACIÓN
@@ -512,11 +427,11 @@ fun PantallaHomeEstudiante(
                                     null
                                 ) {
 
-                                    "Recibe un recordatorio para continuar ${asignaturaSugerida.nombre}."
+                                    "Recibe un recordatorio para continuar ${asignaturaSugerida.asignatura}."
 
                                 } else {
 
-                                    "Disponible cuando UTP autorice una unidad."
+                                    "Disponible al tener una unidad autorizada y asignada."
                                 },
 
                             fontSize =
@@ -577,7 +492,7 @@ fun PantallaHomeEstudiante(
 
                                             context,
 
-                                            sugerida.nombre
+                                            sugerida.asignatura
                                         )
 
 
@@ -610,7 +525,7 @@ fun PantallaHomeEstudiante(
 
                                         context,
 
-                                        sugerida.nombre
+                                        sugerida.asignatura
                                     )
 
 
@@ -699,236 +614,130 @@ fun PantallaHomeEstudiante(
         )
 
         // Consultar contenidos reales desde Node.js
-                Button(
-                    onClick = {
-                        navController.navigate("contenidos_servidor")
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Ver contenidos autorizados")
-                }
+        Button(
+            onClick = {
+                navController.navigate("contenidos_servidor")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ver contenidos autorizados")
+        }
 
-                Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
+
+        Button(
+            onClick = {
+                navController.navigate("actividades_estudiante_servidor")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ver actividades asignadas")
+        }
+
 
         // -------------------------
-        // ASIGNATURAS
+        // ASIGNATURAS: tarjetas originales, contenido real.
+        // Una tarjeta por asignatura, con sus unidades disponibles.
         // -------------------------
-
-        Text(
-            text =
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
                 "Tus asignaturas",
-
-            fontSize =
-                18.sp,
-
-            fontWeight =
-                FontWeight.Bold,
-
-            color =
-                Paleta.Texto
-        )
-
-
-        Spacer(
-            Modifier.height(
-                8.dp
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Paleta.Texto
             )
-        )
+            TextButton(onClick = { recargaAsignaturas++ }) {
+                Text("Actualizar")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
 
-
-        MockRepository
-            .asignaturas
-            .forEach { item ->
-
-                val disponible =
-                    GestionAcademicaRepository
-                        .unidadDisponibleEstudiante(
-                            item.id
-                        )
-
-
-                val motivoBloqueo =
-                    GestionAcademicaRepository
-                        .motivoBloqueoEstudiante(
-                            item.id
-                        )
-
-
-                Card(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                vertical =
-                                    5.dp
-                            )
-                            .clickable(
-                                enabled =
-                                    disponible
-                            ) {
-
-                                navController
-                                    .navigate(
-
-                                        "detalle_unidad/${item.id}"
-                                    )
-                            },
-
-                    colors =
-                        CardDefaults
-                            .cardColors(
-
-                                containerColor =
-
-                                    if (
-                                        disponible
-                                    ) {
-
-                                        Color.White
-
-                                    } else {
-
-                                        Paleta.Bloqueado
-                                    }
-                            ),
-
-                    shape =
-                        RoundedCornerShape(
-                            12.dp
-                        )
+        if (cargandoAsignaturas) {
+            CircularProgressIndicator(color = Paleta.Azul)
+        } else if (errorAsignaturas != null) {
+            Text(errorAsignaturas!!, color = Paleta.Rojo)
+        } else if (unidadesDisponibles.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Paleta.Bloqueado),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(Icons.Default.Lock, contentDescription = null,
+                        tint = Paleta.TextoSuave)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Aún no hay asignaturas con unidades autorizadas y asignadas.",
+                        color = Paleta.TextoSuave, fontSize = 12.sp)
+                }
+            }
+        }
 
-                    Row(
-                        modifier =
-                            Modifier.padding(
-                                16.dp
-                            ),
-
-                        verticalAlignment =
-                            Alignment.CenterVertically
-                    ) {
-
-                        Column(
-                            modifier =
-                                Modifier.weight(
-                                    1f
-                                )
+        unidadesDisponibles
+            .groupBy { it.asignatura }
+            .forEach { (nombreAsignatura, unidades) ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-
                             Text(
-                                text =
-                                    item.nombre,
-
-                                fontWeight =
-                                    FontWeight.Bold,
-
-                                fontSize =
-                                    14.sp,
-
-                                color =
-
-                                    if (
-                                        disponible
-                                    ) {
-
-                                        Paleta.Texto
-
-                                    } else {
-
-                                        Paleta.TextoSuave
+                                nombreAsignatura,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Paleta.Texto,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                "${unidades.size} unidad(es)",
+                                fontSize = 11.sp,
+                                color = Paleta.VerdeOscuro
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        unidades.forEach { unidad ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        navController.navigate(
+                                            "unidad_servidor/${unidad.idUnidad}"
+                                        )
                                     }
-                            )
-
-
-                            Text(
-                                text =
-                                    item.unidad,
-
-                                fontSize =
-                                    12.sp,
-
-                                color =
-                                    Paleta.TextoSuave
-                            )
-
-
-                            Spacer(
-                                Modifier.height(
-                                    5.dp
-                                )
-                            )
-
-
-                            if (
-                                disponible
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-
-                                LinearProgressIndicator(
-                                    progress = {
-
-                                        ProgresoRepository
-                                            .avance(
-                                                item.id
-                                            )
-                                    },
-
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth(
-                                                0.65f
-                                            ),
-
-                                    color =
-                                        Color(
-                                            item.colorHex
-                                        ),
-
-                                    trackColor =
-                                        Paleta.Borde
-                                )
-
-                            } else {
-
-                                Text(
-                                    text =
-                                        motivoBloqueo
-                                            ?: "Unidad no disponible",
-
-                                    fontSize =
-                                        11.sp,
-
-                                    fontWeight =
-                                        FontWeight.Medium,
-
-                                    color =
-                                        Paleta.TextoSuave
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        unidad.unidad,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Paleta.Texto
+                                    )
+                                    Text(
+                                        "Autorizada y asignada",
+                                        fontSize = 11.sp,
+                                        color = Paleta.TextoSuave
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    contentDescription = "Abrir unidad",
+                                    tint = Paleta.TextoSuave
                                 )
                             }
                         }
-
-
-                        Icon(
-                            imageVector =
-
-                                if (
-                                    disponible
-                                ) {
-
-                                    Icons.Default
-                                        .ChevronRight
-
-                                } else {
-
-                                    Icons.Default
-                                        .Lock
-                                },
-
-                            contentDescription =
-                                null,
-
-                            tint =
-                                Paleta.TextoSuave
-                        )
                     }
                 }
             }

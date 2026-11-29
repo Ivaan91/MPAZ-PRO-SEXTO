@@ -11,24 +11,55 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.example.mpaz_pro_6.model.InformesResumen
-import com.example.mpaz_pro_6.model.MockRepository
-import com.example.mpaz_pro_6.model.ProgresoRepository
+import com.example.mpaz_pro_6.network.*
 import com.example.mpaz_pro_6.ui.theme.Paleta
-
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
-fun PantallaHomeDocente(
-    navController: NavHostController
-) {
+fun PantallaHomeDocente(navController: NavHostController) {
+    val scope = rememberCoroutineScope()
+    val nombre = SesionActual.nombre?.trim().orEmpty()
+    val primerNombre = nombre.substringBefore(" ").ifBlank { "Docente" }
+    val iniciales = nombre.split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifBlank { "D" }
+
+    var unidades by remember { mutableStateOf<List<UnidadPropiaApi>>(emptyList()) }
+    var actividades by remember { mutableStateOf<List<ActividadAcademicaApi>>(emptyList()) }
+    var cargando by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    suspend fun cargarResumen() {
+        val token = SesionActual.token ?: throw IllegalStateException("Sesión no disponible")
+        val auth = "Bearer $token"
+        // Se usan exclusivamente las consultas reales del microservicio Académico.
+        unidades = RetrofitClient.academicoApi.obtenerMisUnidades(auth).unidades
+        actividades = RetrofitClient.academicoApi.obtenerMisActividades(auth).actividades
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            cargarResumen()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = "No se pudo cargar el resumen académico. Revisa la conexión con el servidor."
+        } finally {
+            cargando = false
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -36,436 +67,213 @@ fun PantallaHomeDocente(
             .background(Paleta.Fondo)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(
-                rememberScrollState()
-            )
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-
-        // PERFIL DOCENTE
+        // Encabezado original del Docente: avatar ámbar y cierre de sesión.
         Row(
-            modifier =
-                Modifier.fillMaxWidth(),
-
-            verticalAlignment =
-                Alignment.CenterVertically,
-
-            horizontalArrangement =
-                Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-
             Row(
-                verticalAlignment =
-                    Alignment.CenterVertically,
-
-                modifier =
-                    Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Box(
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .background(
-                                Paleta.AmbarClaro,
-                                RoundedCornerShape(
-                                    22.dp
-                                )
-                            ),
-
-                    contentAlignment =
-                        Alignment.Center
+                    modifier = Modifier.size(44.dp).background(
+                        Paleta.AmbarClaro, RoundedCornerShape(22.dp)
+                    ),
+                    contentAlignment = Alignment.Center
                 ) {
-
-                    Text(
-                        text =
-                            "JM",
-
-                        color =
-                            Paleta.AmbarOscuro,
-
-                        fontWeight =
-                            FontWeight.Bold
-                    )
+                    Text(iniciales, color = Paleta.AmbarOscuro, fontWeight = FontWeight.Bold)
                 }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.width(
-                            12.dp
-                        )
-                )
-
-
+                Spacer(Modifier.width(12.dp))
                 Column {
-
+                    Text("Vista docente", fontSize = 11.sp, color = Paleta.TextoSuave)
                     Text(
-                        text =
-                            "Vista docente",
-
-                        fontSize =
-                            11.sp,
-
-                        color =
-                            Paleta.TextoSuave
-                    )
-
-
-                    Text(
-                        text =
-                            "Hola, Javier",
-
-                        fontSize =
-                            22.sp,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            Paleta.Texto
+                        "Hola, $primerNombre",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Paleta.Texto
                     )
                 }
             }
-
-
-            BotonCerrarSesion(
-                navController =
-                    navController,
-
-                rutaHome =
-                    "home_docente"
-            )
+            BotonCerrarSesion(navController = navController, rutaHome = "home_docente")
         }
 
+        Spacer(Modifier.height(20.dp))
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        // AVANCE GENERAL
+        // Conservamos la tarjeta azul original, pero reemplazamos los porcentajes simulados.
         Card(
-            modifier =
-                Modifier.fillMaxWidth(),
-
-            colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                        Paleta.AzulOscuro
-                ),
-
-            shape =
-                RoundedCornerShape(16.dp)
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
+            shape = RoundedCornerShape(16.dp)
         ) {
-
-            Column(
-                modifier =
-                    Modifier.padding(20.dp)
-            ) {
-
+            Column(Modifier.padding(20.dp)) {
+                Text("Resumen académico", color = Color.White, fontSize = 13.sp)
                 Text(
-                    text = "Avance del estudiante de demostración",
+                    if (cargando) "…" else "${unidades.size} unidades",
                     color = Color.White,
-                    fontSize = 13.sp
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold
                 )
-
-                Text(
-                    text = "${(ProgresoRepository.avanceGeneral() * 100).toInt()}%",
-                    color = Color.White,
-                    fontSize = 34.sp,
-                    fontWeight =
-                        FontWeight.Bold
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(10.dp)
-                )
-
-
+                Spacer(Modifier.height(10.dp))
                 Row(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    horizontalArrangement =
-                        Arrangement.SpaceBetween
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-
                     Text(
-                        text = "${MockRepository.asignaturas.size} unidades",
-                        color = Color.White,
-                        fontSize = 12.sp
+                        "${unidades.count { it.estado == "AUTORIZADA" }} autorizadas",
+                        color = Color.White, fontSize = 12.sp
                     )
-
                     Text(
-                        text = "${InformesResumen.validados()} validados",
-                        color = Color.White,
-                        fontSize = 12.sp
-                    )
-
-                    Text(
-                        text = "${InformesResumen.pendientes()} por validar",
-                        color = Color.White,
-                        fontSize = 12.sp
+                        "${unidades.count { it.estado == "EN_REVISION" }} en revisión",
+                        color = Color.White, fontSize = 12.sp
                     )
                 }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "${actividades.size} actividades creadas · Datos del servidor",
+                    color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp
+                )
             }
         }
 
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            enabled = !cargando,
+            onClick = {
+                scope.launch {
+                    cargando = true
+                    error = null
+                    try {
+                        cargarResumen()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = "No fue posible actualizar los datos."
+                    } finally {
+                        cargando = false
+                    }
+                }
+            }
+        ) { Text("Actualizar resumen") }
 
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
+        if (cargando) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        error?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = Paleta.RojoOscuro, fontSize = 12.sp)
+        }
 
-
+        Spacer(Modifier.height(24.dp))
         Text(
-            text = "Gestión académica",
-            fontSize = 16.sp,
-            fontWeight =
-                FontWeight.Bold,
-            color = Paleta.Texto
+            "Gestión académica", fontSize = 16.sp,
+            fontWeight = FontWeight.Bold, color = Paleta.Texto
         )
+        Spacer(Modifier.height(10.dp))
 
+        // Las tarjetas usan los mismos radios, iconos, fondos y flechas del diseño original.
+        AccesoDocenteOriginal(
+            titulo = "Mis unidades y correcciones",
+            descripcion = "Revisa estados, versiones y observaciones de UTP.",
+            fondo = Paleta.AzulClaro, color = Paleta.AzulOscuro,
+            icono = Icons.Default.Settings
+        ) { navController.navigate("mis_unidades_servidor") }
 
-        Spacer(
-            modifier = Modifier.height(10.dp)
+        AccesoDocenteOriginal(
+            titulo = "Crear nueva unidad",
+            descripcion = "Registra una unidad y su objetivo de aprendizaje.",
+            fondo = Paleta.AmbarClaro, color = Paleta.AmbarOscuro,
+            icono = Icons.Default.MenuBook
+        ) { navController.navigate("crear_unidad_servidor") }
+
+        AccesoDocenteOriginal(
+            titulo = "Crear o editar contenidos",
+            descripcion = "Trabaja con las unidades que están en borrador.",
+            fondo = Paleta.AzulClaro, color = Paleta.AzulOscuro,
+            icono = Icons.Default.MenuBook
+        ) { navController.navigate("crear_contenido_servidor") }
+
+        AccesoDocenteOriginal(
+            titulo = "Actividades educativas",
+            descripcion = "Crea preguntas y alternativas para la revisión UTP.",
+            fondo = Paleta.AmbarClaro, color = Paleta.AmbarOscuro,
+            icono = Icons.Default.Settings
+        ) { navController.navigate("actividades_docente_servidor") }
+
+        AccesoDocenteOriginal(
+            titulo = "Asignar unidades a estudiantes",
+            descripcion = "Gestiona el acceso a unidades autorizadas.",
+            fondo = Paleta.AzulClaro, color = Paleta.AzulOscuro,
+            icono = Icons.Default.MenuBook
+        ) { navController.navigate("asignaciones_servidor") }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Informes pedagógicos", fontSize = 16.sp,
+            fontWeight = FontWeight.Bold, color = Paleta.Texto
         )
-
-        // Crear contenido en el microservicio Académico
-        Button(
-            onClick = {
-                navController.navigate("crear_contenido_servidor")
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Crear contenido educativo")
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Button(
-            onClick = {
-                navController.navigate("crear_unidad_servidor")
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Crear nueva unidad")
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        // Acceso a las unidades reales, estados y observaciones de UTP.
-        Button(
-            onClick = { navController.navigate("mis_unidades_servidor") },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Mis unidades y correcciones")
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        // CONFIGURACIÓN DE UNIDAD
+        Spacer(Modifier.height(10.dp))
+        // Conserva el aspecto de la tarjeta de informes; no muestra estadísticas locales falsas.
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-
-                    navController.navigate(
-                        "configuracion_unidad"
-                    )
-                },
-
-            colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                        Paleta.AzulClaro
-                ),
-
-            shape =
-                RoundedCornerShape(16.dp)
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Paleta.AmbarClaro),
+            shape = RoundedCornerShape(16.dp)
         ) {
-
-            Row(
-                modifier =
-                    Modifier.padding(16.dp),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(
-                            Color.White,
-                            RoundedCornerShape(
-                                12.dp
-                            )
-                        ),
-
-                    contentAlignment =
-                        Alignment.Center
+                    Modifier.size(44.dp).background(Color.White, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-
-                    Icon(
-                        imageVector =
-                            Icons.Default.Settings,
-                        contentDescription =
-                            null,
-                        tint = Paleta.Azul
+                    Icon(Icons.Default.MenuBook, null, tint = Paleta.AmbarOscuro)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "Resultados e informes", color = Paleta.AmbarOscuro,
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Disponible cuando integremos el microservicio de Resultados.",
+                        fontSize = 12.sp, color = Paleta.TextoSuave
                     )
                 }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.width(12.dp)
-                )
-
-
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-
-                    Text(
-                        text =
-                            "Configurar unidad",
-                        fontWeight =
-                            FontWeight.Bold,
-                        color =
-                            Paleta.AzulOscuro,
-                        fontSize = 15.sp
-                    )
-
-                    Text(
-                        text =
-                            "Revisa la unidad y configura los intentos de la prueba.",
-                        fontSize = 12.sp,
-                        color =
-                            Paleta.TextoSuave
-                    )
-                }
-
-
-                Icon(
-                    imageVector =
-                        Icons.Default.ChevronRight,
-                    contentDescription =
-                        "Abrir configuración",
-                    tint = Paleta.Azul
-                )
             }
         }
+        Spacer(Modifier.height(24.dp))
+    }
+}
 
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-
-
-        // INFORMES
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-
-                    navController.navigate("lista_informes")
-                },
-
-            colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                        Paleta.AmbarClaro
-                ),
-
-            shape =
-                RoundedCornerShape(16.dp)
-        ) {
-
-            Row(
-                modifier =
-                    Modifier.padding(16.dp),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
+@Composable
+private fun AccesoDocenteOriginal(
+    titulo: String,
+    descripcion: String,
+    fondo: Color,
+    color: Color,
+    icono: ImageVector,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = fondo),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).background(Color.White, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
             ) {
-
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(
-                            Color.White,
-                            RoundedCornerShape(
-                                12.dp
-                            )
-                        ),
-
-                    contentAlignment =
-                        Alignment.Center
-                ) {
-
-                    Icon(
-                        imageVector =
-                            Icons.Default.MenuBook,
-                        contentDescription =
-                            null,
-                        tint =
-                            Paleta.AmbarOscuro
-                    )
-                }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.width(12.dp)
-                )
-
-
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-
-                    Text(
-                        text = when (InformesResumen.pendientes()) {
-                            0 -> "No hay informes pendientes"
-                            1 -> "1 informe pendiente de validar"
-                            else -> "${InformesResumen.pendientes()} informes pendientes de validar"
-                        },
-                        fontWeight =
-                            FontWeight.Bold,
-                        color =
-                            Paleta.AmbarOscuro,
-                        fontSize = 14.sp
-                    )
-
-                    Text(
-                        text =
-                            "Revisa los resultados antes de compartirlos.",
-                        fontSize = 12.sp,
-                        color =
-                            Paleta.TextoSuave
-                    )
-                }
-
-
-                Icon(
-                    imageVector =
-                        Icons.Default.ChevronRight,
-                    contentDescription =
-                        "Abrir informes",
-                    tint =
-                        Paleta.AmbarOscuro
-                )
+                Icon(icono, contentDescription = null, tint = color)
             }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = color)
+                Text(descripcion, fontSize = 12.sp, color = Paleta.TextoSuave)
+            }
+            Icon(Icons.Default.ChevronRight, contentDescription = "Abrir", tint = color)
         }
-
-
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
     }
 }

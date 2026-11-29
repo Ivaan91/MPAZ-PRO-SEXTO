@@ -8,7 +8,8 @@ const {
 
 const router = express.Router();
 
-// Consultar contenidos autorizados para estudiantes
+// Consultar únicamente los contenidos asignados
+// y autorizados para el estudiante autenticado.
 router.get(
     "/contenidos",
     autenticar,
@@ -28,22 +29,36 @@ router.get(
                     u.titulo AS unidad,
                     oa.codigo_oficial AS objetivo,
                     c.estado
-                FROM CONTENIDO c
-                INNER JOIN UNIDAD_OA uo
-                    ON c.id_unidad_oa = uo.id_unidad_oa
-                INNER JOIN UNIDAD u
-                    ON uo.id_unidad = u.id_unidad
-                INNER JOIN ASIGNATURA a
-                    ON u.id_asignatura = a.id_asignatura
-                INNER JOIN OBJETIVO_APRENDIZAJE oa
-                    ON uo.id_oa = oa.id_oa
-                WHERE u.estado = 'AUTORIZADA'
-                  AND c.estado = 'AUTORIZADA'
-                  AND u.id_asignatura = oa.id_asignatura
-                ORDER BY a.nombre, u.id_unidad, c.id_contenido
-            `).all();
 
-            res.json({
+                FROM ASIGNACION_UNIDAD au
+
+                JOIN UNIDAD u
+                    ON u.id_unidad = au.id_unidad
+
+                JOIN ASIGNATURA a
+                    ON a.id_asignatura = u.id_asignatura
+
+                JOIN UNIDAD_OA uo
+                    ON uo.id_unidad = u.id_unidad
+
+                JOIN OBJETIVO_APRENDIZAJE oa
+                    ON oa.id_oa = uo.id_oa
+
+                JOIN CONTENIDO c
+                    ON c.id_unidad_oa = uo.id_unidad_oa
+
+                WHERE au.id_estudiante = ?
+                  AND u.estado = 'AUTORIZADA'
+                  AND c.estado = 'AUTORIZADA'
+                  AND oa.id_asignatura = u.id_asignatura
+
+                ORDER BY
+                    a.nombre,
+                    u.id_unidad,
+                    c.id_contenido
+            `).all(req.usuario.id);
+
+            return res.json({
                 mensaje: "Contenidos disponibles",
                 contenidos
             });
@@ -54,8 +69,9 @@ router.get(
                 error
             );
 
-            res.status(500).json({
-                mensaje: "Error al obtener los contenidos"
+            return res.status(500).json({
+                mensaje:
+                    "Error al obtener los contenidos"
             });
         }
     }

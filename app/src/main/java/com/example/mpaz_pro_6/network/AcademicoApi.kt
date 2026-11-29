@@ -7,6 +7,7 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.PATCH
+import retrofit2.http.DELETE
 
 // Contenido recibido desde SQLite mediante Node.js
 data class ContenidoAcademico(
@@ -212,6 +213,36 @@ data class EditarContenidoResponse(
     val contenido: ContenidoEditableApi
 )
 
+data class EstudianteAsignableApi(
+    @SerializedName("id_estudiante")
+    val idEstudiante: Int,
+
+    val nombre: String,
+
+    @SerializedName("curso_ficticio")
+    val cursoFicticio: String?
+)
+
+data class EstudiantesAsignablesResponse(
+    val estudiantes: List<EstudianteAsignableApi>
+)
+
+data class AsignadosResponse(
+    @SerializedName("id_unidad")
+    val idUnidad: Int,
+
+    val asignados: List<Int>
+)
+
+data class AsignarUnidadRequest(
+    @SerializedName("id_estudiante")
+    val idEstudiante: Int
+)
+
+data class MensajeAcademicoResponse(
+    val mensaje: String
+)
+
 // Endpoints del microservicio Académico
 interface AcademicoApi {
 
@@ -292,4 +323,62 @@ interface AcademicoApi {
         @Header("Authorization") autorizacion: String,
         @Body unidad: CrearUnidadRequest
     ): CrearUnidadResponse
+
+    @GET("asignaciones/estudiantes")
+    suspend fun obtenerEstudiantesAsignables(
+        @Header("Authorization") autorizacion: String
+    ): EstudiantesAsignablesResponse
+
+    @GET("asignaciones/unidades/{id}")
+    suspend fun obtenerAsignados(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idUnidad: Int
+    ): AsignadosResponse
+
+    @POST("asignaciones/unidades/{id}")
+    suspend fun asignarUnidad(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idUnidad: Int,
+        @Body solicitud: AsignarUnidadRequest
+    ): MensajeAcademicoResponse
+
+    @DELETE("asignaciones/unidades/{id}/estudiantes/{estudiante}")
+    suspend fun quitarAsignacion(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idUnidad: Int,
+        @Path("estudiante") idEstudiante: Int
+    ): MensajeAcademicoResponse
+
+    @GET("actividades/opciones")
+    suspend fun obtenerOpcionesActividades(
+        @Header("Authorization") autorizacion: String
+    ): OpcionesActividadesResponse
+
+    @GET("actividades/mis")
+    suspend fun obtenerMisActividades(
+        @Header("Authorization") autorizacion: String
+    ): ActividadesAcademicasResponse
+
+    @POST("actividades")
+    suspend fun crearActividad(
+        @Header("Authorization") autorizacion: String,
+        @Body solicitud: CrearActividadAcademicaRequest
+    ): RespuestaActividadApi
+
+    @DELETE("actividades/{id}")
+    suspend fun eliminarActividad(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idActividad: Int
+    ): RespuestaActividadApi
+
+    @GET("actividades/utp/unidad/{id}")
+    suspend fun obtenerActividadesUtp(
+        @Header("Authorization") autorizacion: String,
+        @Path("id") idUnidad: Int
+    ): ActividadesAcademicasResponse
+
+    @GET("actividades/estudiante")
+    suspend fun obtenerActividadesEstudiante(
+        @Header("Authorization") autorizacion: String
+    ): ActividadesAcademicasResponse
 }
