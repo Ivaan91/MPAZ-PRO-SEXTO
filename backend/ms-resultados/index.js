@@ -9,11 +9,18 @@ const {
     autorizar
 } = require("./authMiddleware");
 
+const progresoRoutes = require("./progresoRoutes");
+const intentoRoutes = require("./intentoRoutes");
+
 const app = express();
 const PORT = process.env.PORT || 3003;
 
-// Permitir recibir solicitudes con formato JSON
+// Permitir recibir solicitudes JSON
 app.use(express.json());
+
+// Rutas del microservicio
+app.use("/progreso", progresoRoutes);
+app.use("/intentos", intentoRoutes);
 
 // Comprobar el estado del microservicio
 app.get("/health", (req, res) => {
@@ -37,7 +44,7 @@ app.get("/health", (req, res) => {
     }
 });
 
-// Comprobar acceso exclusivo del estudiante
+// Acceso exclusivo del estudiante
 app.get(
     "/prueba/estudiante",
     autenticar,
@@ -51,7 +58,7 @@ app.get(
     }
 );
 
-// Comprobar acceso exclusivo del docente
+// Acceso exclusivo del docente
 app.get(
     "/prueba/docente",
     autenticar,
@@ -65,10 +72,7 @@ app.get(
     }
 );
 
-// Las rutas de progreso, intentos e informes
-// se incorporaran durante el desarrollo.
-
-// Responder cuando un endpoint no existe
+// Endpoint inexistente
 app.use((req, res) => {
 
     return res.status(404).json({
