@@ -28,8 +28,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
 import com.example.mpaz_pro_6.network.ContenidoAcademico
+import com.example.mpaz_pro_6.network.ProgresoEstudianteResponse
 import com.example.mpaz_pro_6.network.RetrofitClient
 import com.example.mpaz_pro_6.network.SesionActual
+import com.example.mpaz_pro_6.repository.ResultadosRepository
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -38,6 +40,7 @@ import com.example.mpaz_pro_6.util.NotificationHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 
 @Composable
@@ -80,6 +83,50 @@ fun PantallaHomeEstudiante(
         } finally {
             cargandoAsignaturas = false
         }
+    }
+
+    // Progreso real desde ms-resultados (puerto 3003).
+    // Se carga de forma independiente: si falla Resultados, las asignaturas
+    // siguen funcionando gracias a la consulta de Gestion Academica.
+    var progresoServidor by remember {
+        mutableStateOf<ProgresoEstudianteResponse?>(null)
+    }
+    var cargandoProgreso by remember { mutableStateOf(true) }
+    var errorProgreso by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(recargaAsignaturas) {
+        cargandoProgreso = true
+        errorProgreso = null
+        try {
+            progresoServidor = ResultadosRepository().obtenerMiProgreso()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            progresoServidor = null
+            errorProgreso = "No se pudo consultar el progreso (HTTP ${e.code()})."
+        } catch (e: IOException) {
+            progresoServidor = null
+            errorProgreso = "No hay conexión con Gestión de Resultados."
+        } catch (e: Exception) {
+            progresoServidor = null
+            errorProgreso = "No se pudo cargar tu progreso."
+        } finally {
+            cargandoProgreso = false
+        }
+    }
+
+    // Se pondera por la cantidad de etapas de cada unidad, NO por la nota.
+    // El backend considera completada una actividad si tiene un intento.
+    val totalEtapas = progresoServidor?.unidades?.sumOf {
+        it.totalContenidos + it.totalActividades
+    } ?: 0
+    val etapasCompletadas = progresoServidor?.unidades?.sumOf {
+        it.contenidosCompletados.size + it.actividadesCompletadas
+    } ?: 0
+    val porcentajeAvance = if (totalEtapas > 0) {
+        (etapasCompletadas * 100.0 / totalEtapas).roundToInt().coerceIn(0, 100)
+    } else {
+        0
     }
 
     val unidadesDisponibles = contenidosServidor.distinctBy { it.idUnidad }
@@ -309,8 +356,8 @@ fun PantallaHomeEstudiante(
 
 
         // -------------------------
-        // RESUMEN ACADÉMICO — conserva el azul original.
-        // No presentamos una barra de 0% sin resultados reales.
+        // RESUMEN ACADEMICO: datos reales de Gestion de Resultados.
+        // Conserva la tarjeta y la paleta original de MPAZ PRO 6.
         // -------------------------
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -325,15 +372,40 @@ fun PantallaHomeEstudiante(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Pendiente de evaluación",
+                    text = when {
+                        cargandoProgreso -> "Consultando tu progreso…"
+                        errorProgreso != null -> "Progreso no disponible"
+                        totalEtapas == 0 -> "Aún no hay etapas disponibles"
+                        else -> "$porcentajeAvance% completado"
+                    },
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
+
+                // Solo dibujamos una barra cuando hay datos reales para medirla.
+                if (!cargandoProgreso && errorProgreso == null && totalEtapas > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    LinearProgressIndicator(
+                        progress = { porcentajeAvance / 100f },
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        color = Paleta.Ambar,
+                        trackColor = Color.White.copy(alpha = 0.28f)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "$etapasCompletadas de $totalEtapas etapas completadas",
+                        color = Color.White,
+                        fontSize = 12.sp
+                    )
+                }
+
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = if (cargandoAsignaturas) {
                         "Consultando tus asignaturas…"
+                    } else if (errorAsignaturas != null) {
+                        "No se pudieron consultar tus unidades y contenidos."
                     } else {
                         val cantidadUnidades = unidadesDisponibles.size
                         val cantidadContenidos = contenidosServidor.size
@@ -346,7 +418,11 @@ fun PantallaHomeEstudiante(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "El porcentaje de avance se mostrará al integrar Gestión de Resultados.",
+                    text = errorProgreso ?: when {
+                        cargandoProgreso -> "Cargando datos de Gestión de Resultados…"
+                        totalEtapas == 0 -> "Todavía no hay contenidos o actividades para medir tu avance."
+                        else -> "El avance mide contenidos completados y actividades respondidas; no es tu calificación."
+                    },
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 12.sp
                 )
