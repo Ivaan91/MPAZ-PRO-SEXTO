@@ -219,32 +219,14 @@ fun PantallaHomeDocente(navController: NavHostController) {
             fontWeight = FontWeight.Bold, color = Paleta.Texto
         )
         Spacer(Modifier.height(10.dp))
-        // Conserva el aspecto de la tarjeta de informes; no muestra estadísticas locales falsas.
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Paleta.AmbarClaro),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(44.dp).background(Color.White, RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.MenuBook, null, tint = Paleta.AmbarOscuro)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "Resultados e informes", color = Paleta.AmbarOscuro,
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Disponible cuando integremos el microservicio de Resultados.",
-                        fontSize = 12.sp, color = Paleta.TextoSuave
-                    )
-                }
-            }
-        }
+        AccesoDocenteOriginal(
+            titulo = "Resultados e informes",
+            descripcion = "Consulta, valida y descarga informes pedagogicos.",
+            fondo = Paleta.AmbarClaro,
+            color = Paleta.AmbarOscuro,
+            icono = Icons.Default.MenuBook
+        ) { navController.navigate("lista_informes") }
+
         Spacer(Modifier.height(24.dp))
     }
 }

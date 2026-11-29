@@ -1,145 +1,720 @@
+
 package com.example.mpaz_pro_6.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import com.example.mpaz_pro_6.model.EstadoListaInforme
-import com.example.mpaz_pro_6.model.InformesResumen
-import com.example.mpaz_pro_6.model.MockRepository
+import com.example.mpaz_pro_6.network.InformePedagogicoApi
 import com.example.mpaz_pro_6.ui.theme.Paleta
+import com.example.mpaz_pro_6.viewmodel.InformesServidorViewModel
 
 @Composable
-fun PantallaListaInformes(navController: NavHostController) {
-    val pendientes = InformesResumen.pendientes()
-    val validados = InformesResumen.validados()
+fun PantallaListaInformes(
+    navController: NavHostController,
+    viewModel: InformesServidorViewModel = viewModel()
+) {
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Paleta.Fondo)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { navController.popBackStack() }) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Volver", tint = Paleta.Texto)
+    val estado by viewModel.uiState.collectAsState()
+
+    val informe = estado.seleccionado
+
+    var confirmarValidacion by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.cargar()
+    }
+
+    BackHandler(enabled = informe != null) {
+        viewModel.cerrarInforme()
+    }
+
+    if (confirmarValidacion && informe != null) {
+
+        AlertDialog(
+
+            onDismissRequest = {
+                confirmarValidacion = false
+            },
+
+            title = {
+                Text("Validar informe pedagógico")
+            },
+
+            text = {
+                Text(
+                    "¿Confirmas que revisaste los resultados " +
+                            "y el informe de ${informe.estudiante}?"
+                )
+            },
+
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+                        confirmarValidacion = false
+                        viewModel.validarInforme()
+                    }
+                ) {
+                    Text("Validar")
+                }
+            },
+
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        confirmarValidacion = false
+                    }
+                ) {
+                    Text("Cancelar")
+                }
             }
-            Column {
-                Text("Informes", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Paleta.Texto)
-                Text("Vista exclusiva del equipo docente", fontSize = 12.sp, color = Paleta.TextoSuave)
-            }
-        }
-        HorizontalDivider(color = Paleta.Borde)
+        )
+    }
+
+    key(informe?.idProgreso) {
 
         Column(
+
             modifier = Modifier
-                .weight(1f)
+                .fillMaxSize()
+                .background(Paleta.Fondo)
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
-            Text("Sofía Contreras · 6.º A", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Paleta.Texto)
-            Text("Estudiante de demostración", fontSize = 12.sp, color = Paleta.TextoSuave)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "$pendientes pendientes de validar · $validados validados",
-                fontSize = 13.sp,
-                color = Paleta.AmbarOscuro,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(16.dp))
 
-            MockRepository.asignaturas.forEach { item ->
-                val unidad = MockRepository.unidadDe(item.id)
-                val estado = InformesResumen.estado(item.id)
-                val rendimiento = InformesResumen.rendimiento(item.id)
-                val habilitado = estado != EstadoListaInforme.SIN_RESULTADOS
+            if (informe == null) {
+
+                EncabezadoInteriorMPAZ(
+                    navController,
+                    titulo = "Informes pedagógicos",
+                    descripcion = "Consulta los resultados reales de tus estudiantes y valida sus informes.",
+                    rol = "DOCENTE"
+                )
+
+            } else {
+
+                Text(
+                    "GESTIÓN DOCENTE",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Paleta.TextoSuave
+                )
+
+                Text(
+                    "Informe pedagógico",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Paleta.Texto
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                OutlinedButton(
+                    enabled = !estado.validando &&
+                            !estado.cargando,
+
+                    onClick = {
+                        viewModel.cerrarInforme()
+                    }
+                ) {
+                    Text("Volver a informes")
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            estado.error?.let {
+
+                AvisoInteriorMPAZ(
+                    it,
+                    esError = true
+                )
+
+                Spacer(Modifier.height(12.dp))
+            }
+
+            estado.mensaje?.let {
+
+                AvisoInteriorMPAZ(
+                    it,
+                    exito = true
+                )
+
+                Spacer(Modifier.height(12.dp))
+            }
+
+            if (estado.cargando) {
+
+                CircularProgressIndicator(
+                    color = Paleta.Azul
+                )
+
+                Spacer(Modifier.height(12.dp))
+            }
+
+            if (informe == null) {
+
+                // LISTADO DE INFORMES
+
+                val pendientes = estado.informes.count {
+                    it.estado != "VALIDADO"
+                }
+
+                val validados = estado.informes.count {
+                    it.estado == "VALIDADO"
+                }
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                        .clickable(enabled = habilitado) {
-                            navController.navigate("informe_pedagogico/${item.id}")
-                        },
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.fillMaxWidth(),
+
+                    shape = RoundedCornerShape(16.dp),
+
+                    colors = CardDefaults.cardColors(
+                        containerColor = Paleta.AzulOscuro
+                    )
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+
+                    Column(
+                        Modifier.padding(20.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.nombre, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.Texto)
-                            Text(
-                                "${unidad.etiqueta} · ${unidad.titulo}",
-                                fontSize = 12.sp,
-                                color = Paleta.TextoSuave
-                            )
-                            Text(unidad.oa, fontSize = 11.sp, color = Paleta.TextoSuave)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EtiquetaEstado(estado)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            if (rendimiento != null) {
-                                LinearProgressIndicator(
-                                    progress = { rendimiento / 100f },
-                                    modifier = Modifier.fillMaxWidth().height(6.dp),
-                                    color = Color(item.colorHex),
-                                    trackColor = Paleta.Borde
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text("Rendimiento: $rendimiento%", fontSize = 12.sp, color = Paleta.TextoSuave)
-                            } else {
-                                Text(
-                                    "El estudiante aún no realiza actividades de esta unidad.",
-                                    fontSize = 12.sp,
-                                    color = Paleta.TextoSuave
+
+                        Text(
+                            "Resumen de informes",
+                            color = Color.White
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            "${estado.informes.size} informes",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme
+                                .typography.headlineMedium
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            "$pendientes pendientes · $validados validados",
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                BotonActualizarMPAZ(
+                    texto = "Actualizar informes",
+                    enabled = !estado.cargando,
+                    onClick = {
+                        viewModel.cargar()
+                    }
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                if (
+                    !estado.cargando &&
+                    estado.error == null &&
+                    estado.informes.isEmpty()
+                ) {
+
+                    AvisoInteriorMPAZ(
+                        "Todavía no existen resultados de tus estudiantes."
+                    )
+                }
+
+                estado.informes.forEach { item ->
+
+                    TarjetaInteriorMPAZ(
+                        modifier = Modifier.padding(
+                            bottom = 12.dp
+                        )
+                    ) {
+
+                        Text(
+                            item.asignatura,
+                            color = Paleta.AzulOscuro,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(Modifier.height(4.dp))
+
+                        Text(
+                            item.unidad,
+                            style = MaterialTheme
+                                .typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Paleta.Texto
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            item.estudiante,
+                            color = Paleta.Texto
+                        )
+
+                        Text(
+                            item.curso ?: "Sin curso registrado",
+                            color = Paleta.TextoSuave
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+
+                        EstadoInformeServidor(item.estado)
+
+                        Spacer(Modifier.height(12.dp))
+
+                        BarraRendimientoServidor(
+                            nombre = "Rendimiento general",
+                            porcentaje = item.rendimiento
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+
+                            enabled = !estado.cargando,
+
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Paleta.Azul
+                            ),
+
+                            onClick = {
+                                viewModel.abrirInforme(
+                                    item.idUnidad,
+                                    item.idEstudiante
                                 )
                             }
-                        }
-                        if (habilitado) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(Icons.Default.ChevronRight, contentDescription = "Abrir informe", tint = Paleta.TextoSuave)
+                        ) {
+
+                            Text("Consultar informe")
                         }
                     }
                 }
+
+            } else {
+
+                // DETALLE DEL INFORME
+
+                TarjetaInteriorMPAZ {
+
+                    Text(
+                        informe.asignatura,
+                        color = Paleta.AzulOscuro,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        informe.unidad,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Paleta.Texto
+                    )
+
+                    Spacer(Modifier.height(14.dp))
+
+                    Text(
+                        "Estudiante: ${informe.estudiante}"
+                    )
+
+                    Text(
+                        "Curso: ${informe.curso ?: "Sin registro"}"
+                    )
+
+                    Text(
+                        "Fecha: ${informe.fechaGeneracion ?: "Sin registro"}"
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    EstadoInformeServidor(informe.estado)
+
+                    informe.fechaValidacion?.let {
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            "Validado: $it",
+                            color = Paleta.VerdeOscuro
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                // RENDIMIENTO GENERAL
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+
+                    colors = CardDefaults.cardColors(
+                        containerColor = Paleta.AzulOscuro
+                    ),
+
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+
+                    Column(
+                        Modifier.padding(20.dp)
+                    ) {
+
+                        Text(
+                            "Rendimiento general",
+                            color = Color.White
+                        )
+
+                        Spacer(Modifier.height(6.dp))
+
+                        Text(
+                            "${informe.rendimiento.toInt()}%",
+
+                            style = MaterialTheme
+                                .typography.displayMedium,
+
+                            fontWeight = FontWeight.Bold,
+
+                            color = Color.White
+                        )
+
+                        LinearProgressIndicator(
+
+                            progress = {
+                                (informe.rendimiento / 100.0)
+                                    .toFloat()
+                                    .coerceIn(0f, 1f)
+                            },
+
+                            modifier = Modifier.fillMaxWidth(),
+
+                            color = Paleta.Ambar,
+
+                            trackColor =
+                                Color.White.copy(alpha = 0.25f)
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Text(
+                            "${informe.respuestasCorrectas} de " +
+                                    "${informe.totalPreguntas} respuestas correctas",
+
+                            color = Color.White
+                        )
+
+                        Text(
+                            "${informe.actividadesRealizadas} de " +
+                                    "${informe.totalActividades} actividades realizadas",
+
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                SeccionInteriorMPAZ(
+                    "Rendimiento por actividad",
+                    "Último intento realizado en cada actividad."
+                )
+
+                informe.actividades.forEach { actividad ->
+
+                    TarjetaInteriorMPAZ(
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    ) {
+
+                        BarraRendimientoServidor(
+                            actividad.titulo,
+                            actividad.porcentaje
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            "${actividad.respuestasCorrectas} de " +
+                                    "${actividad.totalPreguntas} respuestas correctas",
+
+                            color = Paleta.TextoSuave
+                        )
+
+                        Text(
+                            "Intento: ${actividad.numeroIntento}",
+
+                            color = Paleta.TextoSuave
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                SeccionInteriorMPAZ(
+                    "Objetivos de aprendizaje",
+                    "Rendimiento obtenido en cada OA."
+                )
+
+                informe.objetivos.forEach { objetivo ->
+
+                    TarjetaInteriorMPAZ(
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    ) {
+
+                        BarraRendimientoServidor(
+                            objetivo.objetivo,
+                            objetivo.porcentaje
+                        )
+
+                        Spacer(Modifier.height(6.dp))
+
+                        Text(
+                            "${objetivo.respuestasCorrectas} de " +
+                                    "${objetivo.totalPreguntas} respuestas correctas",
+
+                            color = Paleta.TextoSuave
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                SeccionInteriorMPAZ("Fortalezas")
+
+                TarjetaInteriorMPAZ {
+
+                    if (informe.fortalezas.isEmpty()) {
+
+                        Text(
+                            "Todavía no se identifican objetivos con un logro del 70% o superior."
+                        )
+
+                    } else {
+
+                        informe.fortalezas.forEach {
+
+                            Text(
+                                "• $it",
+                                color = Paleta.VerdeOscuro
+                            )
+
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                SeccionInteriorMPAZ(
+                    "Aspectos por reforzar"
+                )
+
+                TarjetaInteriorMPAZ {
+
+                    if (informe.aspectosRefuerzo.isEmpty()) {
+
+                        Text(
+                            "No se identificaron objetivos evaluados con logro inferior al 70%."
+                        )
+
+                    } else {
+
+                        informe.aspectosRefuerzo.forEach {
+
+                            Text(
+                                "• $it",
+                                color = Paleta.AmbarOscuro
+                            )
+
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                AvisoInteriorMPAZ(
+                    "Informe generado mediante reglas a partir de los resultados registrados. No constituye un diagnóstico."
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // VALIDACION DOCENTE
+
+                Button(
+
+                    enabled =
+                        informe.estado != "VALIDADO" &&
+                                !estado.validando &&
+                                !estado.cargando,
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+
+                    shape = RoundedCornerShape(12.dp),
+
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Paleta.Azul
+                    ),
+
+                    onClick = {
+                        confirmarValidacion = true
+                    }
+                ) {
+
+                    Text(
+
+                        when {
+
+                            estado.validando ->
+                                "Validando informe..."
+
+                            informe.estado == "VALIDADO" ->
+                                "Informe validado"
+
+                            else ->
+                                "Validar informe pedagógico"
+                        }
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                BotonActualizarMPAZ(
+
+                    texto = "Actualizar resultados",
+
+                    enabled = !estado.cargando &&
+                            !estado.validando,
+
+                    onClick = {
+
+                        viewModel.abrirInforme(
+                            informe.idUnidad,
+                            informe.idEstudiante
+                        )
+                    }
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                BotonDescargarInformeServidor(
+                    informe = informe,
+                    habilitado = !estado.cargando &&
+                        !estado.validando &&
+                        estado.error == null
+                )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun EtiquetaEstado(estado: EstadoListaInforme) {
-    val (fondo, texto) = when (estado) {
-        EstadoListaInforme.SIN_RESULTADOS -> Paleta.Bloqueado to Paleta.TextoSuave
-        EstadoListaInforme.PENDIENTE -> Paleta.AmbarClaro to Paleta.AmbarOscuro
-        EstadoListaInforme.VALIDADO -> Paleta.VerdeClaro to Paleta.VerdeOscuro
-    }
-    Box(
-        modifier = Modifier
-            .background(fondo, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+private fun EstadoInformeServidor(
+    estado: String
+) {
+
+    val validado = estado == "VALIDADO"
+
+    Surface(
+
+        color = if (validado)
+            Paleta.VerdeClaro
+        else
+            Paleta.AmbarClaro,
+
+        shape = RoundedCornerShape(10.dp)
     ) {
-        Text(estado.texto, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = texto)
+
+        Text(
+
+            if (validado)
+                "VALIDADO"
+            else
+                "PENDIENTE DE VALIDACIÓN",
+
+            modifier = Modifier.padding(
+                horizontal = 12.dp,
+                vertical = 7.dp
+            ),
+
+            color = if (validado)
+                Paleta.VerdeOscuro
+            else
+                Paleta.AmbarOscuro,
+
+            fontWeight = FontWeight.Bold,
+
+            style = MaterialTheme.typography.labelSmall
+        )
     }
+}
+
+@Composable
+private fun BarraRendimientoServidor(
+    nombre: String,
+    porcentaje: Double
+) {
+
+    val color = when {
+
+        porcentaje >= 70 ->
+            Paleta.VerdeOscuro
+
+        porcentaje >= 50 ->
+            Paleta.AmbarOscuro
+
+        else ->
+            Paleta.RojoOscuro
+    }
+
+    Text(
+        nombre,
+        color = Paleta.Texto,
+        fontWeight = FontWeight.Medium
+    )
+
+    Spacer(Modifier.height(6.dp))
+
+    Text(
+        "${porcentaje.toInt()}%",
+        color = color,
+        fontWeight = FontWeight.Bold
+    )
+
+    Spacer(Modifier.height(6.dp))
+
+    LinearProgressIndicator(
+
+        progress = {
+            (porcentaje / 100.0)
+                .toFloat()
+                .coerceIn(0f, 1f)
+        },
+
+        modifier = Modifier.fillMaxWidth(),
+
+        color = color,
+
+        trackColor = Paleta.Borde
+    )
 }

@@ -570,18 +570,7 @@ fun AppNavigation(
             }
         }
 
-        composable(
-            route = "informe_pedagogico/{asignaturaId}",
-            arguments = listOf(
-                navArgument("asignaturaId") {
-                    type = NavType.StringType
-                }
-            )
-        ) {
-            RutaProtegida(navController, "Docente") {
-                PantallaInformePedagogico(navController)
-            }
-        }
+
 
 
         // =========================
