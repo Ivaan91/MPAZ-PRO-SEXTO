@@ -11,6 +11,7 @@ const {
 
 const progresoRoutes = require("./progresoRoutes");
 const intentoRoutes = require("./intentoRoutes");
+const informeRoutes = require("./informeRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3003;
@@ -21,6 +22,7 @@ app.use(express.json());
 // Rutas del microservicio
 app.use("/progreso", progresoRoutes);
 app.use("/intentos", intentoRoutes);
+app.use("/informes", informeRoutes);
 
 // Comprobar el estado del microservicio
 app.get("/health", (req, res) => {
