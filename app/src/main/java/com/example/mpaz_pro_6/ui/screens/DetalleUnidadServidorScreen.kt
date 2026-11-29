@@ -3,6 +3,7 @@ package com.example.mpaz_pro_6.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -119,16 +120,15 @@ fun PantallaDetalleUnidadServidor(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("${datos.objetivo} · Progreso pendiente",
+                        Text(datos.objetivo,
                             color = Color(0xFF374151), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Text(datos.unidad, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                             color = Paleta.Texto, modifier = Modifier.padding(vertical = 4.dp))
                         Spacer(Modifier.height(6.dp))
-                        LinearProgressIndicator(
-                            progress = { 0f },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = Paleta.Azul,
-                            trackColor = Color.White
+                        Text(
+                            "Progreso pendiente de Gestión de Resultados",
+                            fontSize = 12.sp,
+                            color = Paleta.AzulOscuro
                         )
                     }
                 }
@@ -150,6 +150,9 @@ fun PantallaDetalleUnidadServidor(
                 Spacer(Modifier.height(20.dp))
                 Text("Ruta de aprendizaje", fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, color = Paleta.Texto)
+                Spacer(Modifier.height(4.dp))
+                Text("Toca cada etapa para ver u ocultar su información.",
+                    fontSize = 12.sp, color = Paleta.TextoSuave)
                 Spacer(Modifier.height(8.dp))
 
                 PasoUnidadReal(
@@ -157,8 +160,10 @@ fun PantallaDetalleUnidadServidor(
                     etiqueta = "Contenido",
                     titulo = if (contenidos.size == 1) contenidos.first().titulo
                     else "Contenidos (${contenidos.size})",
-                    detalle = "${contenidos.size} contenido(s) autorizado(s)",
+                    detalle = if (contenidos.size == 1) "1 contenido autorizado"
+                    else "${contenidos.size} contenidos autorizados",
                     disponible = true,
+                    expandido = mostrarContenidos,
                     onClick = { mostrarContenidos = !mostrarContenidos }
                 )
                 if (mostrarContenidos) {
@@ -171,9 +176,22 @@ fun PantallaDetalleUnidadServidor(
                             Column(Modifier.padding(16.dp)) {
                                 Text(contenido.titulo, fontWeight = FontWeight.Bold, color = Paleta.Texto)
                                 Spacer(Modifier.height(6.dp))
-                                Text(contenido.explicacion, color = Paleta.Texto)
-                                contenido.ejemplo?.let { Text("Ejemplo: $it", color = Paleta.Texto) }
-                                contenido.ideaClave?.let { Text("Idea clave: $it", color = Paleta.Texto) }
+                                Text(
+                                    contenido.explicacion,
+                                    color = Paleta.Texto,
+                                    fontSize = 14.sp,
+                                    lineHeight = 22.sp
+                                )
+                                contenido.ejemplo?.let {
+                                    Spacer(Modifier.height(10.dp))
+                                    Text("Ejemplo: $it", color = Paleta.AzulOscuro,
+                                        fontSize = 13.sp, lineHeight = 20.sp)
+                                }
+                                contenido.ideaClave?.let {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Idea clave: $it", color = Paleta.AmbarOscuro,
+                                        fontSize = 13.sp, lineHeight = 20.sp)
+                                }
                             }
                         }
                     }
@@ -184,8 +202,13 @@ fun PantallaDetalleUnidadServidor(
                     etiqueta = "Actividad",
                     titulo = actividadPrincipal?.titulo ?: "Actividad educativa",
                     detalle = if (actividades.isEmpty()) "Aún no hay actividades publicadas"
-                    else "${actividades.sumOf { it.preguntas.size }} pregunta(s) · consulta",
+                    else {
+                        val cantidad = actividades.sumOf { it.preguntas.size }
+                        if (cantidad == 1) "1 pregunta · consulta"
+                        else "$cantidad preguntas · consulta"
+                    },
                     disponible = actividades.isNotEmpty(),
+                    expandido = mostrarActividades,
                     onClick = { mostrarActividades = !mostrarActividades }
                 )
                 if (mostrarActividades) {
@@ -228,21 +251,8 @@ fun PantallaDetalleUnidadServidor(
                     disponible = false,
                     onClick = {}
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(24.dp))
             }
-        }
-        if (unidad != null) {
-            Button(
-                onClick = { mostrarContenidos = !mostrarContenidos },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Paleta.Azul, contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(if (mostrarContenidos) "Ocultar contenidos" else "Ver contenidos")
-            }
-            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -254,6 +264,7 @@ private fun PasoUnidadReal(
     titulo: String,
     detalle: String,
     disponible: Boolean,
+    expandido: Boolean = false,
     onClick: () -> Unit
 ) {
     Card(
@@ -276,7 +287,12 @@ private fun PasoUnidadReal(
                 Text(detalle, fontSize = 12.sp, color = Paleta.TextoSuave)
             }
             if (disponible) {
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Paleta.TextoSuave)
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = if (expandido) "Contraer" else "Expandir",
+                    tint = Paleta.TextoSuave,
+                    modifier = Modifier.rotate(if (expandido) 90f else 0f)
+                )
             }
         }
     }

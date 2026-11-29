@@ -1,15 +1,20 @@
 package com.example.mpaz_pro_6.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.mpaz_pro_6.network.*
+import com.example.mpaz_pro_6.ui.theme.Paleta
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -44,7 +49,7 @@ fun PantallaRevisionUtpServidor(
     LaunchedEffect(Unit) {
         try {
             val token = SesionActual.token
-                ?: error("Sesión no disponible")
+                ?: throw IllegalStateException("Sesión no disponible")
 
             pendientes = RetrofitClient.academicoApi
                 .obtenerPendientesUtp("Bearer $token")
@@ -60,31 +65,22 @@ fun PantallaRevisionUtpServidor(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
+        modifier = Modifier.fillMaxSize()
+            .background(Paleta.Fondo)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-        Text(
-            "Revisión UTP - Servidor",
-            style = MaterialTheme.typography.headlineSmall
+        EncabezadoInteriorMPAZ(
+            navController,
+            titulo = "Revisión UTP",
+            descripcion = "Revisa contenidos y actividades, registra observaciones y autoriza el material.",
+            rol = "UTP"
         )
-
-        Spacer(Modifier.height(12.dp))
-
-        OutlinedButton(
-            onClick = { navController.popBackStack() }
-        ) {
-            Text("Volver")
-        }
-
         Spacer(Modifier.height(20.dp))
 
-        Text(
-            "Unidades pendientes",
-            style = MaterialTheme.typography.titleMedium
-        )
+        SeccionInteriorMPAZ("Unidades pendientes", "Selecciona una unidad para consultar su material")
 
         if (cargando) {
             CircularProgressIndicator()
@@ -94,14 +90,16 @@ fun PantallaRevisionUtpServidor(
 
         pendientes.forEach { unidad ->
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
                         unidad.asignatura,
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Paleta.AzulOscuro
                     )
 
                     Text(
@@ -109,8 +107,10 @@ fun PantallaRevisionUtpServidor(
                         style = MaterialTheme.typography.titleMedium
                     )
 
-                    Text("Estado: ${unidad.estado}")
-                    Text("Versión: ${unidad.version}")
+                    Spacer(Modifier.height(6.dp))
+                    EtiquetaEstadoMPAZ(unidad.estado)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Versión: ${unidad.version}", color = Paleta.TextoSuave)
 
                     Spacer(Modifier.height(8.dp))
 
@@ -124,7 +124,7 @@ fun PantallaRevisionUtpServidor(
 
                                 try {
                                     val token = SesionActual.token
-                                        ?: error("Sesión no disponible")
+                                        ?: throw IllegalStateException("Sesión no disponible")
 
                                     detalle = null
                                     actividadesRevision = emptyList()
@@ -169,20 +169,23 @@ fun PantallaRevisionUtpServidor(
 
             Spacer(Modifier.height(16.dp))
 
+            SeccionInteriorMPAZ("Detalle de revisión")
             Text(
                 revision.unidad.titulo,
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Paleta.Texto
             )
-
-            Text("Estado: ${revision.unidad.estado}")
+            Spacer(Modifier.height(8.dp))
+            EtiquetaEstadoMPAZ(revision.unidad.estado)
 
             Spacer(Modifier.height(12.dp))
 
             revision.contenidos.forEach { contenido ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
@@ -198,10 +201,7 @@ fun PantallaRevisionUtpServidor(
 
             Spacer(Modifier.height(12.dp))
 
-            Text(
-                "Actividades de la unidad",
-                style = MaterialTheme.typography.titleMedium
-            )
+            SeccionInteriorMPAZ("Actividades de la unidad")
 
             if (actividadesRevision.isEmpty()) {
                 Text("Esta unidad no tiene actividades registradas.")
@@ -210,9 +210,9 @@ fun PantallaRevisionUtpServidor(
             actividadesRevision.forEach { actividad ->
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(Modifier.padding(12.dp)) {
 
@@ -261,7 +261,8 @@ fun PantallaRevisionUtpServidor(
                 },
                 label = { Text("Observación UTP") },
                 minLines = 3,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
             )
 
             Spacer(Modifier.height(12.dp))
@@ -343,18 +344,12 @@ fun PantallaRevisionUtpServidor(
 
         mensaje?.let {
             Spacer(Modifier.height(12.dp))
-            Text(
-                it,
-                color = MaterialTheme.colorScheme.primary
-            )
+            AvisoInteriorMPAZ(it, exito = true)
         }
 
         error?.let {
             Spacer(Modifier.height(12.dp))
-            Text(
-                it,
-                color = MaterialTheme.colorScheme.error
-            )
+            AvisoInteriorMPAZ(it, esError = true)
         }
     }
 }

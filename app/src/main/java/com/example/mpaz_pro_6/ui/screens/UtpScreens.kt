@@ -116,7 +116,8 @@ fun PantallaHomeUTP(navController: NavHostController) {
         }
 
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(
+        BotonActualizarMPAZ(
+            texto = "Actualizar revisiones",
             enabled = !cargando && !procesando,
             onClick = {
                 scope.launch {
@@ -133,144 +134,174 @@ fun PantallaHomeUTP(navController: NavHostController) {
                         cargando = false
                     }
                 }
-            },
-            shape = RoundedCornerShape(12.dp)
-        ) { Text("Actualizar revisiones") }
+            }
+        )
 
         if (cargando || procesando) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Asignatura", fontWeight = FontWeight.Bold,
-            fontSize = 15.sp, color = Paleta.Texto
-        )
-        Spacer(Modifier.height(8.dp))
-
-        Box(Modifier.fillMaxWidth()) {
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(enabled = pendientes.isNotEmpty() && !procesando && !cargando) {
-                        menuAbierto = true
-                    },
-                shape = RoundedCornerShape(12.dp)
+        // Un único mensaje cuando no hay pendientes (evita 3 avisos iguales).
+        if (!cargando && pendientes.isEmpty() && errorMensaje == null) {
+            Spacer(Modifier.height(16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            seleccionada?.asignatura ?: "Sin unidades pendientes",
-                            fontWeight = FontWeight.Bold, color = Paleta.Texto
-                        )
-                        Text(
-                            seleccionada?.titulo ?: "Las nuevas revisiones aparecerán aquí.",
-                            fontSize = 12.sp, color = Paleta.TextoSuave
-                        )
-                    }
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Elegir unidad")
+                Column(Modifier.padding(18.dp)) {
+                    Text(
+                        "Todo al día",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "No tienes unidades pendientes de revisión. " +
+                                "Cuando Javier envíe una, aparecerá aquí.",
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
                 }
             }
-            DropdownMenu(
-                expanded = menuAbierto,
-                onDismissRequest = { menuAbierto = false }
-            ) {
-                pendientes.forEach { unidad ->
-                    DropdownMenuItem(
-                        text = {
-                            Column {
-                                Text(unidad.asignatura, fontWeight = FontWeight.Bold)
-                                Text(unidad.titulo, fontSize = 12.sp, color = Paleta.TextoSuave)
-                            }
+        }
+
+        if (pendientes.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Asignatura", fontWeight = FontWeight.Bold,
+                fontSize = 15.sp, color = Paleta.Texto
+            )
+            Spacer(Modifier.height(8.dp))
+
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(enabled = pendientes.isNotEmpty() && !procesando && !cargando) {
+                            menuAbierto = true
                         },
-                        onClick = {
-                            menuAbierto = false
-                            seleccionadaId = unidad.idUnidad
-                            observacion = ""
-                            mensaje = null
-                            errorMensaje = null
-                            scope.launch {
-                                cargando = true
-                                try {
-                                    cargarUnidad(unidad.idUnidad)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    errorMensaje = "No se pudo consultar esta unidad."
-                                } finally {
-                                    cargando = false
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                seleccionada?.asignatura ?: "Sin unidades pendientes",
+                                fontWeight = FontWeight.Bold, color = Paleta.Texto
+                            )
+                            Text(
+                                seleccionada?.titulo ?: "Las nuevas revisiones aparecerán aquí.",
+                                fontSize = 12.sp, color = Paleta.TextoSuave
+                            )
+                        }
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Elegir unidad")
+                    }
+                }
+                DropdownMenu(
+                    expanded = menuAbierto,
+                    onDismissRequest = { menuAbierto = false }
+                ) {
+                    pendientes.forEach { unidad ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(unidad.asignatura, fontWeight = FontWeight.Bold)
+                                    Text(unidad.titulo, fontSize = 12.sp, color = Paleta.TextoSuave)
+                                }
+                            },
+                            onClick = {
+                                menuAbierto = false
+                                seleccionadaId = unidad.idUnidad
+                                observacion = ""
+                                mensaje = null
+                                errorMensaje = null
+                                scope.launch {
+                                    cargando = true
+                                    try {
+                                        cargarUnidad(unidad.idUnidad)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        errorMensaje = "No se pudo consultar esta unidad."
+                                    } finally {
+                                        cargando = false
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
-        }
 
-        Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(20.dp))
 
-        // Conservamos la tarjeta azul original para la unidad seleccionada.
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Text(
-                    seleccionada?.asignatura ?: "Gestión académica",
-                    color = Color(0xFFBFDBFE), fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    seleccionada?.titulo ?: "No hay revisiones pendientes",
-                    color = Color.White, fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "${pendientes.size} unidad(es) pendiente(s)",
-                    color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp
-                )
-                seleccionada?.let {
+            // Conservamos la tarjeta azul original para la unidad seleccionada.
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(20.dp)) {
                     Text(
-                        "Versión ${it.version}",
-                        color = Color.White, fontSize = 13.sp
+                        seleccionada?.asignatura ?: "Gestión académica",
+                        color = Color(0xFFBFDBFE), fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
                     )
-                }
-                if (objetivosPreguntas.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        "OA de las preguntas: ${objetivosPreguntas.joinToString()}",
-                        color = Color.White, fontSize = 12.sp
+                        seleccionada?.titulo ?: "No hay revisiones pendientes",
+                        color = Color.White, fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
                     )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Paleta.AzulClaro),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Info, null, tint = Paleta.AzulOscuro)
-                Spacer(Modifier.width(10.dp))
-                Column {
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        "Estado: ${seleccionada?.estado ?: "SIN PENDIENTES"}",
-                        fontWeight = FontWeight.Bold, color = Paleta.AzulOscuro
+                        if (pendientes.size == 1) "1 unidad pendiente"
+                        else "${pendientes.size} unidades pendientes",
+                        color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp
                     )
-                    Text(
-                        if (seleccionada != null) "Pendiente de decisión UTP"
-                        else "No hay unidades para revisar por ahora",
-                        fontSize = 11.sp, color = Paleta.AzulOscuro
-                    )
+                    seleccionada?.let {
+                        Text(
+                            "Versión ${it.version}",
+                            color = Color.White, fontSize = 13.sp
+                        )
+                    }
+                    if (objetivosPreguntas.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "OA de las preguntas: ${objetivosPreguntas.joinToString()}",
+                            color = Color.White, fontSize = 12.sp
+                        )
+                    }
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Paleta.AzulClaro),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Info, null, tint = Paleta.AzulOscuro)
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            "Estado: ${seleccionada?.estado ?: "SIN PENDIENTES"}",
+                            fontWeight = FontWeight.Bold, color = Paleta.AzulOscuro
+                        )
+                        Text(
+                            if (seleccionada != null) "Pendiente de decisión UTP"
+                            else "No hay unidades para revisar por ahora",
+                            fontSize = 11.sp, color = Paleta.AzulOscuro
+                        )
+                    }
+                }
+            }
+
         }
 
         if (detalle != null && seleccionada != null) {

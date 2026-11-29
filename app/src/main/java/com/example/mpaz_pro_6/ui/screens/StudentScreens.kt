@@ -309,8 +309,8 @@ fun PantallaHomeEstudiante(
 
 
         // -------------------------
-        // PROGRESO — se conserva el diseño original.
-        // No se inventan porcentajes: ms-resultados aportará el progreso real.
+        // RESUMEN ACADÉMICO — conserva el azul original.
+        // No presentamos una barra de 0% sin resultados reales.
         // -------------------------
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -323,28 +323,31 @@ fun PantallaHomeEstudiante(
                     color = Color.White,
                     fontSize = 13.sp
                 )
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "—",
+                    text = "Pendiente de evaluación",
                     color = Color.White,
-                    fontSize = 34.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { 0f },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Paleta.Ambar,
-                    trackColor = Color.White.copy(alpha = 0.3f)
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = if (cargandoAsignaturas) {
                         "Consultando tus asignaturas…"
                     } else {
-                        "${unidadesDisponibles.size} unidades · ${contenidosServidor.size} contenidos. " +
-                                "El avance se calculará con Gestión de Resultados."
+                        val cantidadUnidades = unidadesDisponibles.size
+                        val cantidadContenidos = contenidosServidor.size
+                        val textoUnidades = if (cantidadUnidades == 1) "1 unidad" else "$cantidadUnidades unidades"
+                        val textoContenidos = if (cantidadContenidos == 1) "1 contenido" else "$cantidadContenidos contenidos"
+                        "$textoUnidades · $textoContenidos disponibles"
                     },
                     color = Color.White,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "El porcentaje de avance se mostrará al integrar Gestión de Resultados.",
+                    color = Color.White.copy(alpha = 0.85f),
                     fontSize = 12.sp
                 )
             }
@@ -700,7 +703,7 @@ fun PantallaHomeEstudiante(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                "${unidades.size} unidad(es)",
+                                if (unidades.size == 1) "1 unidad" else "${unidades.size} unidades",
                                 fontSize = 11.sp,
                                 color = Paleta.VerdeOscuro
                             )

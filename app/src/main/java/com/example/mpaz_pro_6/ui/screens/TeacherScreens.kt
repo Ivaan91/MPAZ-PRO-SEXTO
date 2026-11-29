@@ -134,14 +134,16 @@ fun PantallaHomeDocente(navController: NavHostController) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "${actividades.size} actividades creadas · Datos del servidor",
+                    if (actividades.size == 1) "1 actividad creada · Datos del servidor"
+                    else "${actividades.size} actividades creadas · Datos del servidor",
                     color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp
                 )
             }
         }
 
         Spacer(Modifier.height(10.dp))
-        OutlinedButton(
+        BotonActualizarMPAZ(
+            texto = "Actualizar resumen",
             enabled = !cargando,
             onClick = {
                 scope.launch {
@@ -158,7 +160,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
                     }
                 }
             }
-        ) { Text("Actualizar resumen") }
+        )
 
         if (cargando) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

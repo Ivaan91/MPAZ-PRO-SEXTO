@@ -1,14 +1,19 @@
 package com.example.mpaz_pro_6.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.mpaz_pro_6.network.*
+import com.example.mpaz_pro_6.ui.theme.Paleta
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -96,28 +101,22 @@ fun PantallaActividadesDocente(
     }
 
     Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
+        Modifier.fillMaxSize()
+            .background(Paleta.Fondo)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-        Text(
-            "Actividades académicas",
-            style = MaterialTheme.typography.headlineSmall
+        EncabezadoInteriorMPAZ(
+            navController,
+            titulo = "Actividades educativas",
+            descripcion = "Crea preguntas y alternativas para tus unidades. UTP revisará el material antes de autorizarlo."
         )
+        Spacer(Modifier.height(16.dp))
 
-        Spacer(Modifier.height(10.dp))
-
-        OutlinedButton(
-            onClick = { navController.popBackStack() }
-        ) {
-            Text("Volver")
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        OutlinedButton(
+        BotonActualizarMPAZ(
+            texto = "Actualizar lista",
             enabled = !procesando,
             onClick = {
                 scope.launch {
@@ -137,40 +136,39 @@ fun PantallaActividadesDocente(
                     }
                 }
             }
-        ) {
-            Text("Actualizar lista")
-        }
+        )
 
         if (procesando) CircularProgressIndicator()
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
-            "Actividades guardadas",
-            style = MaterialTheme.typography.titleMedium
-        )
+        SeccionInteriorMPAZ("Actividades guardadas", "Puedes eliminar las actividades de unidades en borrador")
 
         if (!procesando && existentes.isEmpty()) {
-            Text("Todavía no tienes actividades creadas.")
+            AvisoInteriorMPAZ("Todavía no tienes actividades creadas.")
         }
 
         existentes.forEach { actividad ->
 
             Card(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 5.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(16.dp)) {
 
                     Text(
                         actividad.titulo,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Paleta.Texto
                     )
 
-                    Text(
-                        "${actividad.unidad} · ${actividad.estadoUnidad}"
-                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(actividad.unidad, color = Paleta.TextoSuave)
+                    Spacer(Modifier.height(6.dp))
+                    EtiquetaEstadoMPAZ(actividad.estadoUnidad)
 
                     Text(
                         "Preguntas: ${actividad.preguntas.size} " +
@@ -222,30 +220,26 @@ fun PantallaActividadesDocente(
             Modifier.padding(vertical = 16.dp)
         )
 
-        Text(
-            "Nueva actividad",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Text(
-            "Solo se crean en unidades BORRADOR. " +
-                    "UTP revisará las preguntas antes de autorizar."
+        SeccionInteriorMPAZ(
+            "Crear nueva actividad",
+            "Solo las unidades en borrador permiten agregar preguntas."
         )
 
         Spacer(Modifier.height(8.dp))
 
         if (!procesando && opciones.isEmpty()) {
-            Text(
-                "No tienes unidades en borrador. " +
-                        "Para corregir una unidad rechazada, " +
-                        "inicia la corrección primero."
+            AvisoInteriorMPAZ(
+                "No tienes unidades en borrador. Si UTP rechazó una, " +
+                        "inicia primero su corrección."
             )
         }
 
         opciones.distinctBy { it.idUnidad }.forEach { unidad ->
 
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    .background(Color.White, RoundedCornerShape(12.dp))
+                    .padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 RadioButton(
@@ -308,15 +302,18 @@ fun PantallaActividadesDocente(
             preguntas.forEachIndexed { i, pregunta ->
 
                 Card(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp)
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
-                    Column(Modifier.padding(12.dp)) {
+                    Column(Modifier.padding(16.dp)) {
 
                         Text(
                             "Pregunta ${i + 1}",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Paleta.AzulOscuro
                         )
 
                         OutlinedTextField(
@@ -526,17 +523,13 @@ fun PantallaActividadesDocente(
         }
 
         if (mensaje.isNotBlank()) {
-            Text(
-                mensaje,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Spacer(Modifier.height(10.dp))
+            AvisoInteriorMPAZ(mensaje, exito = true)
         }
 
         if (errorMensaje.isNotBlank()) {
-            Text(
-                errorMensaje,
-                color = MaterialTheme.colorScheme.error
-            )
+            Spacer(Modifier.height(10.dp))
+            AvisoInteriorMPAZ(errorMensaje, esError = true)
         }
     }
 }
@@ -581,50 +574,46 @@ fun PantallaActividadesEstudiante(
     }
 
     Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
+        Modifier.fillMaxSize()
+            .background(Paleta.Fondo)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-        Text(
-            "Mis actividades asignadas",
-            style = MaterialTheme.typography.headlineSmall
+        EncabezadoInteriorMPAZ(
+            navController,
+            titulo = "Mis actividades asignadas",
+            descripcion = "Actividades autorizadas y asignadas a tu usuario.",
+            rol = "ESTUDIANTE"
         )
-
-        OutlinedButton(
-            onClick = { navController.popBackStack() }
-        ) {
-            Text("Volver")
-        }
-
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
 
         if (cargando) CircularProgressIndicator()
 
         if (mensaje.isNotBlank()) {
-            Text(
-                mensaje,
-                color = MaterialTheme.colorScheme.error
-            )
+            AvisoInteriorMPAZ(mensaje, esError = true)
         }
 
         if (!cargando && actividades.isEmpty()) {
-            Text("No hay actividades disponibles.")
+            AvisoInteriorMPAZ("No hay actividades disponibles.")
         }
 
         actividades.forEach { actividad ->
 
             Card(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(16.dp)) {
 
                     Text(
                         actividad.titulo,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Paleta.AzulOscuro
                     )
 
                     Text("Unidad: ${actividad.unidad}")
@@ -661,9 +650,9 @@ fun PantallaActividadesEstudiante(
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
-            "Las respuestas, los intentos y las " +
-                    "calificaciones se registrarán en Gestión de Resultados."
+        AvisoInteriorMPAZ(
+            "Las respuestas, intentos y calificaciones estarán disponibles " +
+                    "cuando se integre Gestión de Resultados."
         )
     }
 }

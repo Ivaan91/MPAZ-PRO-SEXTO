@@ -1,15 +1,24 @@
 package com.example.mpaz_pro_6.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.example.mpaz_pro_6.network.*
+import com.example.mpaz_pro_6.ui.theme.Paleta
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
@@ -37,7 +46,6 @@ fun PantallaCrearContenidoServidor(navController: NavHostController) {
         explicacion = ""
     }
 
-    // Consultar solo las unidades propias en BORRADOR.
     LaunchedEffect(Unit) {
         try {
             val token = SesionActual.token
@@ -48,13 +56,13 @@ fun PantallaCrearContenidoServidor(navController: NavHostController) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            errorMensaje = "No se pudieron cargar las unidades."
+            errorMensaje = "No se pudieron cargar las unidades. Revisa la conexión."
         } finally {
             cargando = false
         }
     }
 
-    // La lista se actualiza cada vez que cambia la unidad elegida.
+    // Al seleccionar otra unidad, se recuperan sus contenidos reales.
     LaunchedEffect(seleccionada?.idUnidad) {
         val idUnidad = seleccionada?.idUnidad
         contenidos = emptyList()
@@ -77,218 +85,357 @@ fun PantallaCrearContenidoServidor(navController: NavHostController) {
         }
     }
 
+    val bloqueado = guardando || enviandoRevision
+    val formaTarjeta = RoundedCornerShape(16.dp)
+
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(20.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Paleta.Fondo)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp)
     ) {
-        Text("Crear y editar contenidos", style = MaterialTheme.typography.headlineSmall)
+        // Encabezado visual del perfil Docente, con ámbar y azul originales.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(Paleta.AmbarClaro, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("D", color = Paleta.AmbarOscuro, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("GESTIÓN DOCENTE", fontSize = 11.sp, color = Paleta.TextoSuave)
+                Text(
+                    "Contenidos educativos",
+                    fontSize = 21.sp,
+                    color = Paleta.Texto,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { navController.popBackStack() }) { Text("Volver") }
-        Spacer(Modifier.height(20.dp))
+        OutlinedButton(
+            onClick = { navController.popBackStack() },
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.AzulOscuro)
+        ) { Text("Volver al inicio") }
+
+        Spacer(Modifier.height(12.dp))
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
+            shape = formaTarjeta,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(
+                    "Prepara material de tus unidades en borrador y envíalo a revisión UTP.",
+                    color = Color.White.copy(alpha = 0.96f),
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        TituloSeccionDocente("1", "Seleccionar unidad", "Solo aparecen tus unidades en borrador.")
+        Spacer(Modifier.height(10.dp))
 
         if (cargando) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = Paleta.Azul)
+        } else if (opciones.isEmpty()) {
+            AvisoContenidoDocente("No tienes unidades en borrador disponibles.", Paleta.AzulClaro,
+                Paleta.AzulOscuro)
         } else {
-            Text("Selecciona una unidad y objetivo:", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
             opciones.forEach { opcion ->
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    RadioButton(
-                        selected = seleccionada == opcion,
-                        enabled = !guardando && !enviandoRevision,
-                        onClick = {
+                val activa = seleccionada == opcion
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 9.dp)
+                        .border(
+                            width = if (activa) 2.dp else 1.dp,
+                            color = if (activa) Paleta.Azul else Paleta.Borde,
+                            shape = formaTarjeta
+                        )
+                        .clickable(enabled = !bloqueado) {
                             seleccionada = opcion
                             mensaje = null
-                        }
-                    )
-                    Column {
-                        Text(opcion.asignatura)
-                        Text(opcion.unidad)
-                        Text("OA: ${opcion.objetivo}")
-                    }
-                }
-            }
-            if (opciones.isEmpty()) Text("No tienes unidades en borrador disponibles.")
-            Spacer(Modifier.height(16.dp))
-
-            Text("Contenidos existentes", style = MaterialTheme.typography.titleMedium)
-            if (cargandoContenidos) CircularProgressIndicator()
-            else if (seleccionada != null && contenidos.isEmpty()) {
-                Text("Esta unidad aún no tiene contenidos.")
-            }
-            contenidos.forEach { contenido ->
-                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(contenido.titulo, style = MaterialTheme.typography.titleSmall)
-                        Text(contenido.explicacion, style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedButton(
-                            enabled = !guardando && !enviandoRevision && !cargandoContenidos,
+                        },
+                    shape = formaTarjeta,
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = activa,
+                            enabled = !bloqueado,
                             onClick = {
-                                editandoId = contenido.idContenido
-                                titulo = contenido.titulo
-                                explicacion = contenido.explicacion
+                                seleccionada = opcion
                                 mensaje = null
-                                errorMensaje = null
-                            }
-                        ) { Text("Editar contenido") }
+                            },
+                            colors = RadioButtonDefaults.colors(selectedColor = Paleta.Azul)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(opcion.asignatura, color = Paleta.AzulOscuro,
+                                fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(opcion.unidad, color = Paleta.Texto,
+                                fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text("OA: ${opcion.objetivo}", color = Paleta.TextoSuave,
+                                fontSize = 12.sp)
+                        }
                     }
                 }
             }
+        }
 
-            Spacer(Modifier.height(16.dp))
-            Text(
-                if (editandoId == null) "Nuevo contenido" else "Editar contenido #$editandoId",
-                style = MaterialTheme.typography.titleMedium
-            )
-            OutlinedTextField(
-                value = titulo,
-                onValueChange = { if (it.length <= 150) titulo = it },
-                label = { Text("Título del contenido") },
-                singleLine = true,
-                enabled = seleccionada != null && !guardando && !enviandoRevision,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = explicacion,
-                onValueChange = { if (it.length <= 4000) explicacion = it },
-                label = { Text("Explicación") },
-                minLines = 4,
-                enabled = seleccionada != null && !guardando && !enviandoRevision,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (editandoId != null) {
-                Spacer(Modifier.height(6.dp))
-                TextButton(onClick = { limpiarFormulario() }, enabled = !guardando) {
-                    Text("Cancelar edición")
+        Spacer(Modifier.height(10.dp))
+        TituloSeccionDocente("2", "Contenidos existentes", "Selecciona uno para editarlo.")
+        Spacer(Modifier.height(10.dp))
+
+        if (cargandoContenidos) {
+            CircularProgressIndicator(color = Paleta.Azul)
+        } else if (seleccionada != null && contenidos.isEmpty()) {
+            AvisoContenidoDocente("Esta unidad aún no tiene contenidos.", Paleta.AzulClaro,
+                Paleta.AzulOscuro)
+        }
+
+        contenidos.forEach { contenido ->
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = formaTarjeta
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(contenido.titulo, modifier = Modifier.weight(1f),
+                            color = Paleta.Texto, fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(8.dp))
+                        Text("BORRADOR", fontSize = 10.sp, color = Paleta.AmbarOscuro,
+                            modifier = Modifier.background(Paleta.AmbarClaro,
+                                RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
+                    }
+                    Spacer(Modifier.height(7.dp))
+                    Text(contenido.explicacion, color = Paleta.TextoSuave, fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        enabled = !bloqueado && !cargandoContenidos,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.Azul),
+                        onClick = {
+                            editandoId = contenido.idContenido
+                            titulo = contenido.titulo
+                            explicacion = contenido.explicacion
+                            mensaje = null
+                            errorMensaje = null
+                        }
+                    ) { Text("Editar contenido") }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+        }
 
-            Button(
-                enabled = !guardando && !enviandoRevision && !cargandoContenidos &&
-                        seleccionada != null && titulo.isNotBlank() &&
-                        explicacion.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    val opcion = seleccionada
-                    val token = SesionActual.token
-                    if (opcion == null || token.isNullOrBlank()) {
-                        errorMensaje = "Selecciona una unidad e inicia sesión."
-                    } else {
-                        scope.launch {
-                            guardando = true
-                            errorMensaje = null
-                            mensaje = null
-                            try {
-                                val id = editandoId
-                                val confirmacion: String
-                                if (id == null) {
-                                    val respuesta = RetrofitClient.academicoApi.crearContenido(
-                                        "Bearer $token",
-                                        CrearContenidoRequest(
-                                            opcion.idUnidad, opcion.idOa,
-                                            titulo.trim(), explicacion.trim()
-                                        )
-                                    )
-                                    confirmacion = "${respuesta.mensaje}. Estado: ${respuesta.contenido.estado}"
-                                } else {
-                                    val respuesta = RetrofitClient.academicoApi.editarContenido(
-                                        "Bearer $token", id,
-                                        EditarContenidoRequest(titulo.trim(), explicacion.trim())
-                                    )
-                                    confirmacion = respuesta.mensaje
-                                }
-                                // La escritura ya fue confirmada por el servidor.
-                                limpiarFormulario()
-                                mensaje = confirmacion
+        Spacer(Modifier.height(10.dp))
+        TituloSeccionDocente(
+            "3",
+            if (editandoId == null) "Nuevo contenido" else "Editar contenido",
+            "Completa el título y la explicación."
+        )
+        Spacer(Modifier.height(10.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = formaTarjeta
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                OutlinedTextField(
+                    value = titulo,
+                    onValueChange = { if (it.length <= 150) titulo = it },
+                    label = { Text("Título del contenido") },
+                    singleLine = true,
+                    enabled = seleccionada != null && !bloqueado,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = explicacion,
+                    onValueChange = { if (it.length <= 4000) explicacion = it },
+                    label = { Text("Explicación") },
+                    minLines = 4,
+                    enabled = seleccionada != null && !bloqueado,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (editandoId != null) {
+                    TextButton(onClick = { limpiarFormulario() }, enabled = !bloqueado,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Paleta.Azul)) {
+                        Text("Cancelar edición")
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Button(
+                    enabled = !bloqueado && !cargandoContenidos && seleccionada != null &&
+                            titulo.isNotBlank() && explicacion.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Paleta.Azul),
+                    onClick = {
+                        val opcion = seleccionada
+                        val token = SesionActual.token
+                        if (opcion == null || token.isNullOrBlank()) {
+                            errorMensaje = "Selecciona una unidad e inicia sesión."
+                        } else {
+                            scope.launch {
+                                guardando = true
+                                errorMensaje = null
+                                mensaje = null
                                 try {
-                                    contenidos = RetrofitClient.academicoApi.obtenerContenidosDeUnidad(
-                                        "Bearer $token", opcion.idUnidad
-                                    ).contenidos
+                                    val id = editandoId
+                                    val confirmacion = if (id == null) {
+                                        val respuesta = RetrofitClient.academicoApi.crearContenido(
+                                            "Bearer $token",
+                                            CrearContenidoRequest(opcion.idUnidad, opcion.idOa,
+                                                titulo.trim(), explicacion.trim())
+                                        )
+                                        "${respuesta.mensaje}. Estado: ${respuesta.contenido.estado}"
+                                    } else {
+                                        RetrofitClient.academicoApi.editarContenido(
+                                            "Bearer $token", id,
+                                            EditarContenidoRequest(titulo.trim(), explicacion.trim())
+                                        ).mensaje
+                                    }
+                                    limpiarFormulario()
+                                    mensaje = confirmacion
+                                    try {
+                                        contenidos = RetrofitClient.academicoApi.obtenerContenidosDeUnidad(
+                                            "Bearer $token", opcion.idUnidad
+                                        ).contenidos
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        errorMensaje = "Guardado confirmado, pero no se pudo actualizar la lista."
+                                    }
                                 } catch (e: CancellationException) {
                                     throw e
+                                } catch (e: HttpException) {
+                                    errorMensaje = when (e.code()) {
+                                        400 -> "Revisa el título y la explicación."
+                                        401 -> "La sesión venció. Vuelve a iniciar sesión."
+                                        403 -> "No tienes permiso para modificar este contenido."
+                                        404 -> "La unidad o el contenido no existe."
+                                        409 -> "La unidad ya no permite cambios."
+                                        else -> "Error HTTP ${e.code()}"
+                                    }
+                                } catch (e: IOException) {
+                                    errorMensaje = "No se pudo conectar al servidor."
                                 } catch (e: Exception) {
-                                    errorMensaje = "Guardado confirmado, pero la lista no pudo actualizarse. Reabre esta pantalla."
+                                    errorMensaje = "No se pudo guardar el contenido."
+                                } finally {
+                                    guardando = false
                                 }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: HttpException) {
-                                errorMensaje = when (e.code()) {
-                                    400 -> "Revisa el título y la explicación."
-                                    401 -> "Sesión vencida."
-                                    403 -> "No tienes permiso para modificar este contenido."
-                                    404 -> "La unidad o el contenido no existe."
-                                    409 -> "La unidad ya no permite cambios."
-                                    else -> "Error HTTP ${e.code()}"
-                                }
-                            } catch (e: IOException) {
-                                errorMensaje = "No se pudo conectar al servidor."
-                            } catch (e: Exception) {
-                                errorMensaje = "No se pudo guardar el contenido."
-                            } finally {
-                                guardando = false
                             }
                         }
                     }
+                ) {
+                    Text(if (guardando) "Guardando..." else if (editandoId == null)
+                        "Guardar borrador" else "Guardar cambios")
                 }
-            ) { Text(if (guardando) "Guardando..." else if (editandoId == null)
-                "Guardar borrador" else "Guardar cambios") }
-
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(
-                enabled = seleccionada != null && contenidos.isNotEmpty() &&
-                        !cargandoContenidos && !guardando && !enviandoRevision && editandoId == null &&
-                        titulo.isBlank() && explicacion.isBlank(),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    val opcion = seleccionada
-                    val token = SesionActual.token
-                    if (opcion == null || token.isNullOrBlank()) {
-                        errorMensaje = "Selecciona una unidad e inicia sesión."
-                    } else {
-                        scope.launch {
-                            enviandoRevision = true
-                            errorMensaje = null
-                            mensaje = null
-                            try {
-                                val respuesta = RetrofitClient.academicoApi.enviarUnidadRevision(
-                                    "Bearer $token", opcion.idUnidad
-                                )
-                                opciones = opciones.filterNot { it.idUnidad == opcion.idUnidad }
-                                seleccionada = opciones.firstOrNull()
-                                mensaje = respuesta.mensaje
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: HttpException) {
-                                errorMensaje = when (e.code()) {
-                                    400 -> "La unidad necesita contenidos antes de enviarse."
-                                    401 -> "Sesión vencida."
-                                    403 -> "No tienes permiso para enviar la unidad."
-                                    409 -> "La unidad ya no está en borrador."
-                                    else -> "Error HTTP ${e.code()}"
-                                }
-                            } catch (e: IOException) {
-                                errorMensaje = "No se pudo conectar al servidor."
-                            } catch (e: Exception) {
-                                errorMensaje = "No se pudo enviar la unidad."
-                            } finally {
-                                enviandoRevision = false
-                            }
-                        }
-                    }
-                }
-            ) { Text(if (enviandoRevision) "Enviando..." else "Enviar a revisión UTP") }
+            }
         }
+
+        Spacer(Modifier.height(14.dp))
+        OutlinedButton(
+            enabled = seleccionada != null && contenidos.isNotEmpty() && !cargandoContenidos &&
+                    !bloqueado && editandoId == null && titulo.isBlank() && explicacion.isBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Paleta.AzulOscuro),
+            onClick = {
+                val opcion = seleccionada
+                val token = SesionActual.token
+                if (opcion == null || token.isNullOrBlank()) {
+                    errorMensaje = "Selecciona una unidad e inicia sesión."
+                } else {
+                    scope.launch {
+                        enviandoRevision = true
+                        errorMensaje = null
+                        mensaje = null
+                        try {
+                            val respuesta = RetrofitClient.academicoApi.enviarUnidadRevision(
+                                "Bearer $token", opcion.idUnidad
+                            )
+                            opciones = opciones.filterNot { it.idUnidad == opcion.idUnidad }
+                            seleccionada = opciones.firstOrNull()
+                            mensaje = respuesta.mensaje
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: HttpException) {
+                            errorMensaje = when (e.code()) {
+                                400 -> "La unidad necesita contenidos antes de enviarse."
+                                401 -> "La sesión venció. Vuelve a iniciar sesión."
+                                403 -> "No tienes permiso para enviar esta unidad."
+                                409 -> "La unidad ya no está en borrador."
+                                else -> "Error HTTP ${e.code()}"
+                            }
+                        } catch (e: IOException) {
+                            errorMensaje = "No se pudo conectar al servidor."
+                        } catch (e: Exception) {
+                            errorMensaje = "No se pudo enviar la unidad."
+                        } finally {
+                            enviandoRevision = false
+                        }
+                    }
+                }
+            }
+        ) { Text(if (enviandoRevision) "Enviando..." else "Enviar a revisión UTP") }
 
         mensaje?.let {
             Spacer(Modifier.height(12.dp))
-            Text(it, color = MaterialTheme.colorScheme.primary)
+            AvisoContenidoDocente(it, Paleta.VerdeClaro, Paleta.VerdeOscuro)
         }
         errorMensaje?.let {
             Spacer(Modifier.height(12.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
+            AvisoContenidoDocente(it, Paleta.RojoClaro, Paleta.RojoOscuro)
         }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun TituloSeccionDocente(numero: String, titulo: String, descripcion: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.size(32.dp)
+                .background(Paleta.AmbarClaro, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(numero, color = Paleta.AmbarOscuro, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(titulo, color = Paleta.Texto, fontSize = 16.sp,
+                fontWeight = FontWeight.Bold)
+            Text(descripcion, color = Paleta.TextoSuave, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun AvisoContenidoDocente(mensaje: String, fondo: Color, tinta: Color) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = fondo),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(mensaje, modifier = Modifier.padding(14.dp), color = tinta,
+            fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
