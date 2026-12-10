@@ -45,6 +45,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
                     .obtenerCatalogos("Bearer $token")
                 asignaturas = respuesta.asignaturas
                 objetivos = respuesta.objetivos
+                idAsignatura = respuesta.asignaturas.singleOrNull()?.idAsignatura
             }
         } catch (e: CancellationException) {
             throw e
@@ -73,38 +74,19 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
         if (cargando) {
             CircularProgressIndicator(color = Paleta.Azul)
         } else {
-            SeccionInteriorMPAZ("1. Asignatura", "Selecciona la asignatura a la que pertenecerá la unidad")
+            SeccionInteriorMPAZ("1. Tu asignatura")
             if (asignaturas.isEmpty()) {
-                AvisoInteriorMPAZ("No hay asignaturas registradas.")
-            }
-            asignaturas.forEach { asignatura ->
-                val elegida = idAsignatura == asignatura.idAsignatura
-                TarjetaInteriorMPAZ(Modifier.padding(bottom = 8.dp)
-                    .clickable {
-                        idAsignatura = asignatura.idAsignatura
-                        idOa = null
-                        mensaje = null
-                    }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = elegida,
-                            onClick = {
-                                idAsignatura = asignatura.idAsignatura
-                                idOa = null
-                                mensaje = null
-                            }
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(asignatura.nombre, color = Paleta.Texto,
-                            fontWeight = FontWeight.Medium)
-                    }
+                AvisoInteriorMPAZ("No tienes una asignatura asignada. Consulta con UTP.")
+            } else {
+                TarjetaInteriorMPAZ {
+                    Text(asignaturas.first().nombre, fontWeight = FontWeight.Bold, color = Paleta.AzulOscuro)
                 }
             }
 
             Spacer(Modifier.height(14.dp))
-            SeccionInteriorMPAZ("2. Objetivo de aprendizaje", "Solo aparecen los OA de la asignatura seleccionada")
+            SeccionInteriorMPAZ("2. Objetivo de aprendizaje", "Elige el objetivo que trabajarás en esta unidad")
             if (idAsignatura == null) {
-                AvisoInteriorMPAZ("Selecciona primero una asignatura.")
+                AvisoInteriorMPAZ("No tienes una asignatura asignada.")
             } else if (objetivosDisponibles.isEmpty()) {
                 AvisoInteriorMPAZ("No hay objetivos para esta asignatura.")
             }
@@ -137,7 +119,8 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
                 OutlinedTextField(
                     value = titulo,
                     onValueChange = { if (it.length <= 150) titulo = it },
-                    label = { Text("Título de la unidad") },
+                    label = { Text("Tema de la unidad") },
+                    supportingText = { Text("El sistema asignará el número automáticamente.") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -179,8 +162,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
                                         descripcion = descripcion.trim()
                                     )
                                 )
-                                mensaje = "${respuesta.mensaje}. ID: ${respuesta.unidad.idUnidad}. " +
-                                        "Estado: ${respuesta.unidad.estado}"
+                                mensaje = "${respuesta.unidad.titulo} creada. Ya puedes agregar contenidos."
                                 titulo = ""
                                 descripcion = ""
                                 idOa = null
@@ -190,7 +172,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
                                 errorMensaje = when (e.code()) {
                                     400 -> "Revisa los datos ingresados."
                                     401 -> "Tu sesión no es válida."
-                                    403 -> "No tienes permisos."
+                                    403 -> "No tienes permiso para crear unidades en esta asignatura."
                                     409 -> "Ya existe una unidad con ese título."
                                     422 -> "El objetivo no pertenece a la asignatura."
                                     else -> "Error HTTP ${e.code()}"

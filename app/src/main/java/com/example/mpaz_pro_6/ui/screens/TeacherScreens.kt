@@ -36,6 +36,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "D" }
 
+    var asignatura by remember { mutableStateOf<String?>(null) }
     var unidades by remember { mutableStateOf<List<UnidadPropiaApi>>(emptyList()) }
     var actividades by remember { mutableStateOf<List<ActividadAcademicaApi>>(emptyList()) }
     var cargando by remember { mutableStateOf(true) }
@@ -45,6 +46,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
         val token = SesionActual.token ?: throw IllegalStateException("Sesión no disponible")
         val auth = "Bearer $token"
         // Se usan exclusivamente las consultas reales del microservicio Académico.
+        asignatura = RetrofitClient.academicoApi.obtenerCatalogos(auth).asignaturas.singleOrNull()?.nombre
         unidades = RetrofitClient.academicoApi.obtenerMisUnidades(auth).unidades
         actividades = RetrofitClient.academicoApi.obtenerMisActividades(auth).actividades
     }
@@ -81,7 +83,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(44.dp).background(
+                    modifier = Modifier.size(36.dp).background(
                         Paleta.AmbarClaro, RoundedCornerShape(22.dp)
                     ),
                     contentAlignment = Alignment.Center
@@ -90,7 +92,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Vista docente", fontSize = 11.sp, color = Paleta.TextoSuave)
+                    Text(asignatura ?: "Vista docente", fontSize = 11.sp, color = Paleta.TextoSuave)
                     Text(
                         "Hola, $primerNombre",
                         fontSize = 22.sp,
@@ -102,7 +104,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
             BotonCerrarSesion(navController = navController, rutaHome = "home_docente")
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Conservamos la tarjeta azul original, pero reemplazamos los porcentajes simulados.
         Card(
@@ -110,12 +112,12 @@ fun PantallaHomeDocente(navController: NavHostController) {
             colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Column(Modifier.padding(20.dp)) {
+            Column(Modifier.padding(14.dp)) {
                 Text("Resumen académico", color = Color.White, fontSize = 13.sp)
                 Text(
                     if (cargando) "…" else "${unidades.size} unidades",
                     color = Color.White,
-                    fontSize = 30.sp,
+                    fontSize = 23.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(10.dp))
@@ -170,63 +172,36 @@ fun PantallaHomeDocente(navController: NavHostController) {
             Text(it, color = Paleta.RojoOscuro, fontSize = 12.sp)
         }
 
-        Spacer(Modifier.height(24.dp))
-        Text(
-            "Gestión académica", fontSize = 16.sp,
-            fontWeight = FontWeight.Bold, color = Paleta.Texto
-        )
-        Spacer(Modifier.height(10.dp))
-
-        // Las tarjetas usan los mismos radios, iconos, fondos y flechas del diseño original.
-        AccesoDocenteOriginal(
-            titulo = "Mis unidades y correcciones",
-            descripcion = "Revisa estados, versiones y observaciones de UTP.",
-            fondo = Paleta.AzulClaro, color = Paleta.AzulOscuro,
-            icono = Icons.Default.Settings
-        ) { navController.navigate("mis_unidades_servidor") }
-
-        AccesoDocenteOriginal(
-            titulo = "Crear nueva unidad",
-            descripcion = "Registra una unidad y su objetivo de aprendizaje.",
-            fondo = Paleta.AmbarClaro, color = Paleta.AmbarOscuro,
-            icono = Icons.Default.MenuBook
-        ) { navController.navigate("crear_unidad_servidor") }
-
-        AccesoDocenteOriginal(
-            titulo = "Crear o editar contenidos",
-            descripcion = "Trabaja con las unidades que están en borrador.",
-            fondo = Paleta.AzulClaro, color = Paleta.AzulOscuro,
-            icono = Icons.Default.MenuBook
-        ) { navController.navigate("crear_contenido_servidor") }
-
-        AccesoDocenteOriginal(
-            titulo = "Actividades educativas",
-            descripcion = "Crea preguntas y alternativas para la revisión UTP.",
-            fondo = Paleta.AmbarClaro, color = Paleta.AmbarOscuro,
-            icono = Icons.Default.Settings
-        ) { navController.navigate("actividades_docente_servidor") }
-
-        AccesoDocenteOriginal(
-            titulo = "Asignar unidades a estudiantes",
-            descripcion = "Gestiona el acceso a unidades autorizadas.",
-            fondo = Paleta.AzulClaro, color = Paleta.AzulOscuro,
-            icono = Icons.Default.MenuBook
-        ) { navController.navigate("asignaciones_servidor") }
-
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "Informes pedagógicos", fontSize = 16.sp,
-            fontWeight = FontWeight.Bold, color = Paleta.Texto
-        )
-        Spacer(Modifier.height(10.dp))
-        AccesoDocenteOriginal(
-            titulo = "Resultados e informes",
-            descripcion = "Consulta, valida y descarga informes pedagogicos.",
-            fondo = Paleta.AmbarClaro,
-            color = Paleta.AmbarOscuro,
-            icono = Icons.Default.MenuBook
-        ) { navController.navigate("lista_informes") }
-
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = { navController.navigate("crear_unidad_servidor") },
+            enabled = !cargando && asignatura != null,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Paleta.Azul)
+        ) { Text("+ Crear unidad", fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.height(16.dp))
+        Text("Mis unidades", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+        if (!cargando && error == null && unidades.isEmpty()) {
+            Text("Aún no tienes unidades. Crea tu primera unidad para comenzar.", color = Paleta.TextoSuave)
+        }
+        unidades.take(3).forEach { unidad ->
+            TarjetaInteriorMPAZ(Modifier.padding(top = 6.dp)) {
+                Text(unidad.titulo, color = Paleta.Texto, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                EtiquetaEstadoMPAZ(unidad.estado)
+            }
+        }
+        TextButton(onClick = { navController.navigate("mis_unidades_servidor") }) { Text("Ver mis unidades y correcciones") }
+        Text("Preparar y publicar", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+        Spacer(Modifier.height(8.dp))
+        AccesoDocenteOriginal("1. Preparar contenidos", "Agrega material de estudio.", Paleta.AzulClaro, Paleta.AzulOscuro, Icons.Default.MenuBook) { navController.navigate("crear_contenido_servidor") }
+        AccesoDocenteOriginal("2. Crear actividades", "Preguntas, alternativas e intentos.", Paleta.AmbarClaro, Paleta.AmbarOscuro, Icons.Default.Settings) { navController.navigate("actividades_docente_servidor") }
+        AccesoDocenteOriginal("3. Enviar a UTP", "Envía la unidad desde el editor de contenidos.", Paleta.AzulClaro, Paleta.AzulOscuro, Icons.Default.MenuBook) { navController.navigate("crear_contenido_servidor") }
+        AccesoDocenteOriginal("4. Asignar unidades", "Solo unidades autorizadas por UTP.", Paleta.AzulClaro, Paleta.AzulOscuro, Icons.Default.MenuBook) { navController.navigate("asignaciones_servidor") }
+        Text("Seguimiento", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+        Spacer(Modifier.height(8.dp))
+        AccesoDocenteOriginal("Resultados e informes", "Consulta y descarga informes pedagógicos.", Paleta.AmbarClaro, Paleta.AmbarOscuro, Icons.Default.MenuBook) { navController.navigate("lista_informes") }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -245,16 +220,16 @@ private fun AccesoDocenteOriginal(
         colors = CardDefaults.cardColors(containerColor = fondo),
         shape = RoundedCornerShape(16.dp)
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(44.dp).background(Color.White, RoundedCornerShape(12.dp)),
+                Modifier.size(36.dp).background(Color.White, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icono, contentDescription = null, tint = color)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = color)
+                Text(titulo, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color)
                 Text(descripcion, fontSize = 12.sp, color = Paleta.TextoSuave)
             }
             Icon(Icons.Default.ChevronRight, contentDescription = "Abrir", tint = color)

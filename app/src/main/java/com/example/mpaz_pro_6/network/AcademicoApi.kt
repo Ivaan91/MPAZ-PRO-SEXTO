@@ -9,7 +9,6 @@ import retrofit2.http.Path
 import retrofit2.http.PATCH
 import retrofit2.http.DELETE
 
-// Contenido recibido desde SQLite mediante Node.js
 data class ContenidoAcademico(
     @SerializedName("id_contenido")
     val idContenido: Int,
@@ -79,7 +78,19 @@ data class EnviarRevisionResponse(
     val mensaje: String
 )
 
+data class DocenteUtpApi(
+    @SerializedName("id_docente") val idDocente: Int,
+    val nombre: String,
+    val asignatura: String?,
+    val pendientes: Int,
+    val autorizadas: Int,
+    val borradores: Int,
+    val rechazadas: Int
+)
+data class DocentesUtpResponse(val docentes: List<DocenteUtpApi>)
+
 data class UnidadPendienteApi(
+    @SerializedName("id_docente") val idDocente: Int,
     @SerializedName("id_unidad")
     val idUnidad: Int,
     val titulo: String,
@@ -245,6 +256,9 @@ data class MensajeAcademicoResponse(
 
 // Endpoints del microservicio Académico
 interface AcademicoApi {
+    @GET("utp/docentes")
+    suspend fun obtenerDocentesUtp(@Header("Authorization") token: String): DocentesUtpResponse
+
 
     @GET("unidades/mis")
     suspend fun obtenerMisUnidades(

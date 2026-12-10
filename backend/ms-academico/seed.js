@@ -15,8 +15,8 @@ const cargarDatos = db.transaction(async () => {
     let unidad = (await db.prepare(`
         SELECT id_unidad
         FROM UNIDAD
-        WHERE id_asignatura = ? AND titulo = ?
-    `).get(asignatura.id_asignatura, "Materia y sus transformaciones"));
+        WHERE id_asignatura = ? AND (titulo = ? OR titulo LIKE CONCAT('Unidad %: ', ?))
+    `).get(asignatura.id_asignatura, "Materia y sus transformaciones", "Materia y sus transformaciones"));
     if (!unidad) {
         const resultado = (await db.prepare(`
             INSERT INTO UNIDAD (id_asignatura, titulo)

@@ -6,19 +6,20 @@ const router = express.Router();
 router.get("/catalogos", autenticar, autorizar("Docente"), async (req, res) => {
     try {
         const asignaturas = (await db.prepare(`
-                SELECT id_asignatura, nombre
-                FROM ASIGNATURA
-                ORDER BY nombre
-            `).all());
+                SELECT a.id_asignatura, a.nombre
+                FROM ASIGNATURA a JOIN DOCENTE_ASIGNATURA d ON d.id_asignatura = a.id_asignatura
+                WHERE d.id_docente = ? ORDER BY a.nombre
+            `).all(req.usuario.id));
         const objetivos = (await db.prepare(`
                 SELECT
                     id_oa,
                     id_asignatura,
                     codigo_oficial,
                     descripcion
-                FROM OBJETIVO_APRENDIZAJE
+                FROM OBJETIVO_APRENDIZAJE o
+                WHERE EXISTS (SELECT 1 FROM DOCENTE_ASIGNATURA d WHERE d.id_asignatura = o.id_asignatura AND d.id_docente = ?)
                 ORDER BY codigo_oficial
-            `).all());
+            `).all(req.usuario.id));
         return res.json({
             asignaturas,
             objetivos
@@ -50,6 +51,15 @@ router.post("/", autenticar, autorizar("Docente"), async (req, res) => {
     }
     try {
         const crearUnidad = db.transaction(async () => {
+            // Bloquear la asignación para serializar la numeración por asignatura.
+            const permiso = await db.prepare(`SELECT id_asignatura FROM DOCENTE_ASIGNATURA
+                WHERE id_asignatura = ? AND id_docente = ? FOR UPDATE`).get(id_asignatura, req.usuario.id);
+            if (!permiso) return { codigo: 403, mensaje: "No tienes asignada esta asignatura" };
+            const titulos = await db.prepare('SELECT titulo FROM UNIDAD WHERE id_asignatura = ?').all(id_asignatura);
+            const tema = titulo.trim().replace(/^Unidad\s+\d+\s*:\s*/i, '').trim();
+            if (!tema) return { codigo: 400, mensaje: "Escribe el tema de la unidad" };
+            const siguiente = 1 + Math.max(0, ...titulos.map(u => Number(/^Unidad (\d+): /.exec(u.titulo)?.[1] || 0)));
+            const tituloNumerado = `Unidad ${siguiente}: ${tema}`;
             // Validar que el OA pertenece a la asignatura
             const objetivo = (await db.prepare(`
                     SELECT id_oa
@@ -63,19 +73,8 @@ router.post("/", autenticar, autorizar("Docente"), async (req, res) => {
                     mensaje: "El OA no pertenece a la asignatura"
                 };
             }
-            // Evitar nombres repetidos del mismo docente
-            const existente = (await db.prepare(`
-                    SELECT id_unidad
-                    FROM UNIDAD
-                    WHERE id_docente = ?
-                      AND id_asignatura = ?
-                      AND titulo = ?
-                `).get(req.usuario.id, id_asignatura, titulo.trim()));
-            if (existente) {
-                return {
-                    codigo: 409,
-                    mensaje: "Ya tienes una unidad con ese título"
-                };
+            if (titulos.some(u => u.titulo.replace(/^Unidad \d+: /, '').toLocaleLowerCase('es') === tema.toLocaleLowerCase('es'))) {
+                return { codigo: 409, mensaje: "Ya tienes una unidad con ese tema" };
             }
             // Crear unidad en BORRADOR
             const resultado = (await db.prepare(`
@@ -88,7 +87,7 @@ router.post("/", autenticar, autorizar("Docente"), async (req, res) => {
                         version
                     )
                     VALUES (?, ?, ?, ?, 'BORRADOR', 1)
-                `).run(id_asignatura, req.usuario.id, titulo.trim(), descripcion.trim()));
+                `).run(id_asignatura, req.usuario.id, tituloNumerado, descripcion.trim()));
             const idUnidad = Number(resultado.lastInsertRowid);
             // Asociar el objetivo de aprendizaje
             (await db.prepare(`
@@ -100,7 +99,7 @@ router.post("/", autenticar, autorizar("Docente"), async (req, res) => {
                 mensaje: "Unidad creada correctamente",
                 unidad: {
                     id_unidad: idUnidad,
-                    titulo: titulo.trim(),
+                    titulo: tituloNumerado,
                     id_asignatura,
                     id_oa,
                     id_docente: req.usuario.id,

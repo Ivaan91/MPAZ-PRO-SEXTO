@@ -36,9 +36,11 @@ router.get("/docentes", autenticar, autorizar("UTP"), async (req, res) => {
             FROM UNIDAD WHERE id_docente IS NOT NULL GROUP BY id_docente
         `).all();
         const porDocente = new Map(resumen.map(r => [r.id_docente, r]));
+        const asignadas = await db.prepare(`SELECT d.id_docente, a.nombre FROM DOCENTE_ASIGNATURA d JOIN ASIGNATURA a ON a.id_asignatura = d.id_asignatura`).all();
+        const asignaturaPorDocente = new Map(asignadas.map(a => [a.id_docente, a.nombre]));
         return res.json({ docentes: docentes.map(d => {
             const r = porDocente.get(d.id_docente) || {};
-            return { id_docente: d.id_docente, nombre: d.nombre,
+            return { id_docente: d.id_docente, nombre: d.nombre, asignatura: asignaturaPorDocente.get(d.id_docente) || null,
                 total_unidades: Number(r.total_unidades || 0), pendientes: Number(r.pendientes || 0),
                 autorizadas: Number(r.autorizadas || 0), borradores: Number(r.borradores || 0), rechazadas: Number(r.rechazadas || 0) };
         }) });

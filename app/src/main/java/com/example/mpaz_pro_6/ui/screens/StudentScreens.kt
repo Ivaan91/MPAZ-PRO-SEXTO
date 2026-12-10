@@ -42,7 +42,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-
 @Composable
 fun PantallaHomeEstudiante(
     navController:
@@ -356,6 +355,114 @@ fun PantallaHomeEstudiante(
 
 
         // -------------------------
+        // ASIGNATURAS: tarjetas originales, contenido real.
+        // Una tarjeta por asignatura, con sus unidades disponibles.
+        // -------------------------
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                "Tus asignaturas",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Paleta.Texto
+            )
+            TextButton(onClick = { recargaAsignaturas++ }) {
+                Text("Actualizar")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (cargandoAsignaturas) {
+            CircularProgressIndicator(color = Paleta.Azul)
+        } else if (errorAsignaturas != null) {
+            Text(errorAsignaturas!!, color = Paleta.Rojo)
+        } else if (unidadesDisponibles.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Paleta.Bloqueado),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null,
+                        tint = Paleta.TextoSuave)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Tu profesor todavía no te ha asignado unidades. Aquí podrás comenzar a aprender.",
+                        color = Paleta.TextoSuave, fontSize = 12.sp)
+                }
+            }
+        }
+
+        unidadesDisponibles
+            .groupBy { it.asignatura }
+            .forEach { (nombreAsignatura, unidades) ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                nombreAsignatura,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Paleta.Texto,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                if (unidades.size == 1) "1 unidad" else "${unidades.size} unidades",
+                                fontSize = 11.sp,
+                                color = Paleta.VerdeOscuro
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        unidades.forEach { unidad ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        navController.navigate(
+                                            "unidad_servidor/${unidad.idUnidad}"
+                                        )
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        unidad.unidad,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Paleta.Texto
+                                    )
+                                    Text(
+                                        "Toca para estudiar",
+                                        fontSize = 11.sp,
+                                        color = Paleta.TextoSuave
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    contentDescription = "Abrir unidad",
+                                    tint = Paleta.TextoSuave
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        Spacer(Modifier.height(16.dp))
+
+        // -------------------------
         // RESUMEN ACADEMICO: datos reales de Gestion de Resultados.
         // Conserva la tarjeta y la paleta original de MPAZ PRO 6.
         // -------------------------
@@ -375,7 +482,7 @@ fun PantallaHomeEstudiante(
                     text = when {
                         cargandoProgreso -> "Consultando tu progreso…"
                         errorProgreso != null -> "Progreso no disponible"
-                        totalEtapas == 0 -> "Aún no hay etapas disponibles"
+                        totalEtapas == 0 -> "Aún no tienes actividades para completar"
                         else -> "$porcentajeAvance% completado"
                     },
                     color = Color.White,
@@ -421,7 +528,7 @@ fun PantallaHomeEstudiante(
                     text = errorProgreso ?: when {
                         cargandoProgreso -> "Cargando datos de Gestión de Resultados…"
                         totalEtapas == 0 -> "Todavía no hay contenidos o actividades para medir tu avance."
-                        else -> "El avance mide contenidos completados y actividades respondidas; no es tu calificación."
+                        else -> "Completa tus contenidos y actividades para avanzar."
                     },
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 12.sp
@@ -699,7 +806,7 @@ fun PantallaHomeEstudiante(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Ver contenidos autorizados")
+            Text("Material de estudio")
         }
 
         Spacer(Modifier.height(16.dp))
@@ -710,115 +817,10 @@ fun PantallaHomeEstudiante(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Ver actividades asignadas")
+            Text("Mis actividades")
         }
 
 
-        // -------------------------
-        // ASIGNATURAS: tarjetas originales, contenido real.
-        // Una tarjeta por asignatura, con sus unidades disponibles.
-        // -------------------------
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                "Tus asignaturas",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Paleta.Texto
-            )
-            TextButton(onClick = { recargaAsignaturas++ }) {
-                Text("Actualizar")
-            }
-        }
-        Spacer(Modifier.height(8.dp))
 
-        if (cargandoAsignaturas) {
-            CircularProgressIndicator(color = Paleta.Azul)
-        } else if (errorAsignaturas != null) {
-            Text(errorAsignaturas!!, color = Paleta.Rojo)
-        } else if (unidadesDisponibles.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Paleta.Bloqueado),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Lock, contentDescription = null,
-                        tint = Paleta.TextoSuave)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Aún no hay asignaturas con unidades autorizadas y asignadas.",
-                        color = Paleta.TextoSuave, fontSize = 12.sp)
-                }
-            }
-        }
-
-        unidadesDisponibles
-            .groupBy { it.asignatura }
-            .forEach { (nombreAsignatura, unidades) ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                nombreAsignatura,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Paleta.Texto,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                if (unidades.size == 1) "1 unidad" else "${unidades.size} unidades",
-                                fontSize = 11.sp,
-                                color = Paleta.VerdeOscuro
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        unidades.forEach { unidad ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate(
-                                            "unidad_servidor/${unidad.idUnidad}"
-                                        )
-                                    }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        unidad.unidad,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Paleta.Texto
-                                    )
-                                    Text(
-                                        "Autorizada y asignada",
-                                        fontSize = 11.sp,
-                                        color = Paleta.TextoSuave
-                                    )
-                                }
-                                Icon(
-                                    Icons.Default.ChevronRight,
-                                    contentDescription = "Abrir unidad",
-                                    tint = Paleta.TextoSuave
-                                )
-                            }
-                        }
-                    }
-                }
-            }
     }
 }

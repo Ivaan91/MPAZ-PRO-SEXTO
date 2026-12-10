@@ -39,8 +39,13 @@ async function main() {
     const { objetivos } = await peticion(A, '/unidades/catalogos', { token: d });
     const oa = objetivos.find(x => x.codigo_oficial === 'CN06 OA 13') || objetivos[0];
     assert.ok(oa, 'Faltan los objetivos de aprendizaje; ejecutar los seeds académicos');
-    const titulo = 'Prueba integracion ET ' + new Date().toISOString();
+    const otrosCatalogos = await peticion(A, '/unidades/catalogos', { token: otro.token });
+    assert.equal(otrosCatalogos.asignaturas.length, 1);
+    assert.notEqual(otrosCatalogos.asignaturas[0].id_asignatura, oa.id_asignatura);
+    await peticion(A, '/unidades', { token:otro.token, method:'POST', status:403, body:{id_asignatura:oa.id_asignatura,id_oa:oa.id_oa,titulo:'No permitida'} });
+    const titulo = 'Prueba integracion ET '  + new Date().toISOString();
     const { unidad } = await peticion(A, '/unidades', { token: d, method:'POST', status:201, body:{ id_asignatura:oa.id_asignatura, id_oa:oa.id_oa, titulo, descripcion:'Registro ficticio de prueba' } });
+    assert.match(unidad.titulo, /^Unidad \d+: /);
     const id = unidad.id_unidad;
     const { contenido } = await peticion(A, '/contenidos', { token:d, method:'POST', status:201, body:{ id_unidad:id, id_oa:oa.id_oa, titulo:'Cambios de estado', explicacion:'La fusion transforma un solido en liquido.' } });
     const actividad = await peticion(A, '/actividades', { token:d, method:'POST', status:201, body:{ id_unidad:id, titulo:'Actividad de prueba', instrucciones:'Seleccione una alternativa', max_intentos:2, preguntas:[{ id_oa:oa.id_oa, enunciado:'Que cambio convierte hielo en agua?', dificultad:'BASICA', alternativas:['Fusion','Condensacion'], correcta:0 }] } });

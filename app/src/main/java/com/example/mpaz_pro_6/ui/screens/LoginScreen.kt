@@ -30,7 +30,6 @@ import com.example.mpaz_pro_6.data.UsuarioEntity
 import com.example.mpaz_pro_6.viewmodel.LoginViewModel
 import com.example.mpaz_pro_6.viewmodel.LoginViewModelFactory
 
-
 @Composable
 fun PantallaLogin(
     navController: NavHostController,
@@ -52,101 +51,18 @@ fun PantallaLogin(
         .collectAsState()
 
 
-    var usuarios by remember {
-        mutableStateOf<
-                List<UsuarioEntity>
-                >(emptyList())
-    }
-
-
-    var claveVisible by remember {
-        mutableStateOf(false)
-    }
-
-
-    var mostrarCuentas by remember {
-        mutableStateOf(false)
-    }
-
-
-    // -------------------------
-    // USUARIOS DE DEMOSTRACIÓN
-    // -------------------------
-
-    LaunchedEffect(Unit) {
-
-        var lista =
-            usuarioDao
-                .obtenerTodosLosUsuarios()
-
-
-        /*
-         * Solo se insertan si la base
-         * de datos todavía está vacía.
-         */
-        if (lista.isEmpty()) {
-
-            usuarioDao.insertarUsuarios(
-
-                listOf(
-
-                    UsuarioEntity(
-                        iniciales = "SC",
-                        nombre =
-                            "Sofía Contreras",
-                        descripcion =
-                            "Estudiante · 6.º A",
-                        rol =
-                            "Estudiante",
-                        usuario =
-                            "sofia",
-                        clave =
-                            "sofia123"
-                    ),
-
-
-                    UsuarioEntity(
-                        iniciales = "JM",
-                        nombre =
-                            "Javier Muñoz",
-                        descripcion =
-                            "Profesor jefe · 6.º A",
-                        rol =
-                            "Docente",
-                        usuario =
-                            "javier",
-                        clave =
-                            "javier123"
-                    ),
-
-
-                    UsuarioEntity(
-                        iniciales = "AV",
-                        nombre =
-                            "Andrea Vidal",
-                        descripcion =
-                            "Unidad Técnico Pedagógica",
-                        rol =
-                            "UTP",
-                        usuario =
-                            "andrea",
-                        clave =
-                            "andrea123"
-                    )
-                )
-            )
-
-
-            lista =
-                usuarioDao
-                    .obtenerTodosLosUsuarios()
-        }
-
-
-        usuarios =
-            lista
-    }
-
+    // Catálogo de acceso rápido: solo credenciales ficticias de demostración.
+    // El inicio de sesión sigue validándose contra Usuarios/MySQL.
+    val usuarios = listOf(
+        UsuarioEntity(iniciales = "JM", nombre = "Javier Muñoz", descripcion = "Ciencias Naturales", rol = "Docente", usuario = "javier", clave = "javier123"),
+        UsuarioEntity(iniciales = "CR", nombre = "Camila Rojas", descripcion = "Matemática", rol = "Docente", usuario = "camila", clave = "camila123"),
+        UsuarioEntity(iniciales = "VS", nombre = "Valentina Soto", descripcion = "Lenguaje y Comunicación", rol = "Docente", usuario = "valentina", clave = "valentina123"),
+        UsuarioEntity(iniciales = "DH", nombre = "Diego Herrera", descripcion = "Historia, Geografía y Ciencias Sociales", rol = "Docente", usuario = "diego", clave = "diego123"),
+        UsuarioEntity(iniciales = "AV", nombre = "Andrea Vidal", descripcion = "Unidad Técnico Pedagógica", rol = "UTP", usuario = "andrea", clave = "andrea123"),
+        UsuarioEntity(iniciales = "SC", nombre = "Sofía Contreras", descripcion = "6.º A", rol = "Estudiante", usuario = "sofia", clave = "sofia123")
+    )
+    var claveVisible by remember { mutableStateOf(false) }
+    var mostrarCuentas by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -774,7 +690,7 @@ fun PantallaLogin(
 
                                 Text(
                                     text =
-                                        "${user.usuario} / ${user.clave}",
+                                        "${user.descripcion} · ${user.usuario} / ${user.clave}",
 
                                     fontSize =
                                         12.sp,

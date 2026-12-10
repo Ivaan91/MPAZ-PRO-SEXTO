@@ -32,7 +32,9 @@ const usuarios = [
         clave: "camila123",
         rol: "Docente",
         curso: null
-    }
+    },
+    { nombre: "Valentina Soto", usuario: "valentina", clave: "valentina123", rol: "Docente", curso: null },
+    { nombre: "Diego Herrera", usuario: "diego", clave: "diego123", rol: "Docente", curso: null }
 ];
 // Consultas SQL
 const insertarRol = db.prepare(`

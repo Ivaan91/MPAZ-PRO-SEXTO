@@ -3,6 +3,12 @@ CREATE TABLE IF NOT EXISTS ASIGNATURA (
         nombre VARCHAR(191) NOT NULL UNIQUE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS DOCENTE_ASIGNATURA (
+        id_asignatura INT PRIMARY KEY,
+        id_docente INT NOT NULL UNIQUE,
+        FOREIGN KEY (id_asignatura) REFERENCES ASIGNATURA(id_asignatura)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS UNIDAD (
         id_unidad INT AUTO_INCREMENT PRIMARY KEY,
         id_docente INT,
