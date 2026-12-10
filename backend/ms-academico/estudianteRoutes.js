@@ -1,23 +1,12 @@
 const express = require("express");
 const db = require("./database");
-
-const {
-    autenticar,
-    autorizar
-} = require("./authMiddleware");
-
+const { autenticar, autorizar } = require("./authMiddleware");
 const router = express.Router();
-
 // Consultar únicamente los contenidos asignados
 // y autorizados para el estudiante autenticado.
-router.get(
-    "/contenidos",
-    autenticar,
-    autorizar("Estudiante"),
-    (req, res) => {
-
-        try {
-            const contenidos = db.prepare(`
+router.get("/contenidos", autenticar, autorizar("Estudiante"), async (req, res) => {
+    try {
+        const contenidos = (await db.prepare(`
                 SELECT
                     c.id_contenido,
                     c.titulo,
@@ -56,25 +45,17 @@ router.get(
                     a.nombre,
                     u.id_unidad,
                     c.id_contenido
-            `).all(req.usuario.id);
-
-            return res.json({
-                mensaje: "Contenidos disponibles",
-                contenidos
-            });
-
-        } catch (error) {
-            console.error(
-                "Error al consultar contenidos:",
-                error
-            );
-
-            return res.status(500).json({
-                mensaje:
-                    "Error al obtener los contenidos"
-            });
-        }
+            `).all(req.usuario.id));
+        return res.json({
+            mensaje: "Contenidos disponibles",
+            contenidos
+        });
     }
-);
-
+    catch (error) {
+        console.error("Error al consultar contenidos:", error);
+        return res.status(500).json({
+            mensaje: "Error al obtener los contenidos"
+        });
+    }
+});
 module.exports = router;

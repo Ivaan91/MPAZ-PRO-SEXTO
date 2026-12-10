@@ -1,21 +1,18 @@
+async function main() {
 const db = require("./database");
-
 // Objetivos de Aprendizaje de 6.º básico.
 // Descripciones resumidas a partir del Currículum Nacional.
-
 const asignaturas = [
     {
         nombre: "Matemática",
         objetivos: [
             {
                 codigo: "MA06 OA 06",
-                descripcion:
-                    "Resolver adiciones y sustracciones de fracciones propias, impropias y números mixtos, con numeradores y denominadores de hasta dos dígitos."
+                descripcion: "Resolver adiciones y sustracciones de fracciones propias, impropias y números mixtos, con numeradores y denominadores de hasta dos dígitos."
             },
             {
                 codigo: "MA06 OA 08",
-                descripcion:
-                    "Resolver problemas rutinarios y no rutinarios que involucren sumas y restas de fracciones, números mixtos o decimales hasta la milésima."
+                descripcion: "Resolver problemas rutinarios y no rutinarios que involucren sumas y restas de fracciones, números mixtos o decimales hasta la milésima."
             }
         ]
     },
@@ -24,13 +21,11 @@ const asignaturas = [
         objetivos: [
             {
                 codigo: "LE06 OA 03",
-                descripcion:
-                    "Leer diversas obras literarias, como cuentos, poemas, leyendas y novelas, para ampliar el conocimiento del mundo y desarrollar la imaginación."
+                descripcion: "Leer diversas obras literarias, como cuentos, poemas, leyendas y novelas, para ampliar el conocimiento del mundo y desarrollar la imaginación."
             },
             {
                 codigo: "LE06 OA 04",
-                descripcion:
-                    "Analizar narraciones leídas, considerando las acciones principales, los personajes, sus motivaciones, el ambiente y las características del relato."
+                descripcion: "Analizar narraciones leídas, considerando las acciones principales, los personajes, sus motivaciones, el ambiente y las características del relato."
             }
         ]
     },
@@ -39,34 +34,27 @@ const asignaturas = [
         objetivos: [
             {
                 codigo: "HI06 OA 02",
-                descripcion:
-                    "Explicar el proceso de independencia de Chile, considerando sus protagonistas, acontecimientos, conflictos y etapas principales."
+                descripcion: "Explicar el proceso de independencia de Chile, considerando sus protagonistas, acontecimientos, conflictos y etapas principales."
             },
             {
                 codigo: "HI06 OA 09",
-                descripcion:
-                    "Explicar y dar ejemplos de aspectos que han cambiado y aspectos que se han mantenido en la sociedad chilena a lo largo de su historia."
+                descripcion: "Explicar y dar ejemplos de aspectos que han cambiado y aspectos que se han mantenido en la sociedad chilena a lo largo de su historia."
             }
         ]
     }
 ];
-
 try {
-
-    const registrarObjetivos = db.transaction(() => {
-
+    const registrarObjetivos = db.transaction(async () => {
         const buscarAsignatura = db.prepare(`
             SELECT id_asignatura
             FROM ASIGNATURA
             WHERE nombre = ?
         `);
-
         const buscarObjetivo = db.prepare(`
             SELECT id_oa, id_asignatura
             FROM OBJETIVO_APRENDIZAJE
             WHERE codigo_oficial = ?
         `);
-
         const insertarObjetivo = db.prepare(`
             INSERT INTO OBJETIVO_APRENDIZAJE (
                 id_asignatura,
@@ -75,63 +63,31 @@ try {
             )
             VALUES (?, ?, ?)
         `);
-
         for (const asignatura of asignaturas) {
-
-            const registro = buscarAsignatura.get(
-                asignatura.nombre
-            );
-
+            const registro = (await buscarAsignatura.get(asignatura.nombre));
             if (!registro) {
-                throw new Error(
-                    "Asignatura no encontrada: " +
-                    asignatura.nombre
-                );
+                throw new Error("Asignatura no encontrada: " +
+                    asignatura.nombre);
             }
-
             for (const objetivo of asignatura.objetivos) {
-
-                const existente = buscarObjetivo.get(
-                    objetivo.codigo
-                );
-
+                const existente = (await buscarObjetivo.get(objetivo.codigo));
                 if (existente) {
-
-                    if (
-                        existente.id_asignatura !==
-                        registro.id_asignatura
-                    ) {
-                        throw new Error(
-                            "El OA pertenece a otra asignatura: " +
-                            objetivo.codigo
-                        );
+                    if (existente.id_asignatura !==
+                        registro.id_asignatura) {
+                        throw new Error("El OA pertenece a otra asignatura: " +
+                            objetivo.codigo);
                     }
-
-                    console.log(
-                        "Ya existe: " + objetivo.codigo
-                    );
-
+                    console.log("Ya existe: " + objetivo.codigo);
                     continue;
                 }
-
-                insertarObjetivo.run(
-                    registro.id_asignatura,
-                    objetivo.codigo,
-                    objetivo.descripcion
-                );
-
-                console.log(
-                    "Registrado: " + objetivo.codigo
-                );
+                (await insertarObjetivo.run(registro.id_asignatura, objetivo.codigo, objetivo.descripcion));
+                console.log("Registrado: " + objetivo.codigo);
             }
         }
-
     });
-
-    registrarObjetivos();
-
+    (await registrarObjetivos());
     // Mostrar todos los objetivos registrados.
-    const resultado = db.prepare(`
+    const resultado = (await db.prepare(`
         SELECT
             a.nombre AS asignatura,
             oa.codigo_oficial AS objetivo,
@@ -140,26 +96,18 @@ try {
         JOIN ASIGNATURA a
             ON a.id_asignatura = oa.id_asignatura
         ORDER BY a.nombre, oa.codigo_oficial
-    `).all();
-
+    `).all());
     console.log("\nCATALOGO DE OBJETIVOS:");
     console.table(resultado);
-
-    console.log(
-        "Total de OA registrados: " + resultado.length
-    );
-
-} catch (error) {
-
-    console.error(
-        "Error al registrar objetivos:",
-        error.message
-    );
-
+    console.log("Total de OA registrados: " + resultado.length);
+}
+catch (error) {
+    console.error("Error al registrar objetivos:", error.message);
     process.exitCode = 1;
-
-} finally {
-
-    db.close();
+}
+finally {
+    (await db.close());
+}
 
 }
+main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => { await require("./database").close(); });

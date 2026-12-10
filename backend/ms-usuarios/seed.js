@@ -1,9 +1,8 @@
+async function main() {
 const db = require("./database");
 const bcrypt = require("bcryptjs");
-
 // Roles de nuestra aplicación
 const roles = ["Estudiante", "Docente", "UTP"];
-
 // Usuarios ficticios del proyecto Android
 const usuarios = [
     {
@@ -26,55 +25,41 @@ const usuarios = [
         clave: "andrea123",
         rol: "UTP",
         curso: null
+    },
+    {
+        nombre: "Camila Rojas (Demo)",
+        usuario: "camila",
+        clave: "camila123",
+        rol: "Docente",
+        curso: null
     }
 ];
-
 // Consultas SQL
 const insertarRol = db.prepare(`
-    INSERT OR IGNORE INTO ROL (nombre)
-    VALUES (?)
-`);
-
+    INSERT INTO ROL (nombre)
+    VALUES (?) ON DUPLICATE KEY UPDATE id_rol = id_rol`);
 const buscarRol = db.prepare(`
     SELECT id_rol FROM ROL WHERE nombre = ?
 `);
-
 const insertarUsuario = db.prepare(`
-    INSERT OR IGNORE INTO USUARIO
+    INSERT INTO USUARIO
     (id_rol, nombre, nombre_usuario,
      contrasena_hash, curso_ficticio, activo)
-    VALUES (?, ?, ?, ?, ?, 1)
-`);
-
+    VALUES (?, ?, ?, ?, ?, 1) ON DUPLICATE KEY UPDATE id_usuario = id_usuario`);
 // Insertar los datos iniciales
-const cargarDatos = db.transaction(() => {
-
+const cargarDatos = db.transaction(async () => {
     for (const rol of roles) {
-        insertarRol.run(rol);
+        (await insertarRol.run(rol));
     }
-
     for (const usuario of usuarios) {
-
-        const rol = buscarRol.get(usuario.rol);
-
-        const hash = bcrypt.hashSync(
-            usuario.clave, 10
-        );
-
-        insertarUsuario.run(
-            rol.id_rol,
-            usuario.nombre,
-            usuario.usuario,
-            hash,
-            usuario.curso
-        );
+        const rol = (await buscarRol.get(usuario.rol));
+        const hash = bcrypt.hashSync(usuario.clave, 10);
+        (await insertarUsuario.run(rol.id_rol, usuario.nombre, usuario.usuario, hash, usuario.curso));
     }
 });
-
-cargarDatos();
-
+(await cargarDatos());
 // Mostrar los usuarios registrados
-const resultado = db.prepare(`
+const resultado = (await db.prepare(`
     SELECT
         u.id_usuario,
         u.nombre,
@@ -82,8 +67,9 @@ const resultado = db.prepare(`
         r.nombre AS rol
     FROM USUARIO u
     JOIN ROL r ON u.id_rol = r.id_rol
-`).all();
-
+`).all());
 console.table(resultado);
+(await db.close());
 
-db.close();
+}
+main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => { await require("./database").close(); });
