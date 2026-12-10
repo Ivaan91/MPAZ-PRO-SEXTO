@@ -26,7 +26,8 @@ private data class PreguntaFormulario(
 
 @Composable
 fun PantallaActividadesDocente(
-    navController: NavHostController
+    navController: NavHostController,
+    unidadId: Int = 0
 ) {
     val scope = rememberCoroutineScope()
 
@@ -68,11 +69,11 @@ fun PantallaActividadesDocente(
 
         opciones = RetrofitClient.academicoApi
             .obtenerOpcionesActividades(auth)
-            .opciones
+            .opciones.filter { unidadId == 0 || it.idUnidad == unidadId }
 
         existentes = RetrofitClient.academicoApi
             .obtenerMisActividades(auth)
-            .actividades
+            .actividades.filter { unidadId == 0 || it.idUnidad == unidadId }
 
         if (opciones.none {
                 it.idUnidad == opcionSeleccionada

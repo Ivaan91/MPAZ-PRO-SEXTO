@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
 @Composable
-fun PantallaAsignacionesServidor(navController: NavHostController) {
+fun PantallaAsignacionesServidor(navController: NavHostController, unidadId: Int = 0) {
     val scope = rememberCoroutineScope()
     var unidades by remember { mutableStateOf<List<UnidadPropiaApi>>(emptyList()) }
     var estudiantes by remember { mutableStateOf<List<EstudianteAsignableApi>>(emptyList()) }
@@ -33,7 +33,7 @@ fun PantallaAsignacionesServidor(navController: NavHostController) {
         val auth = "Bearer $token"
         val lista = RetrofitClient.academicoApi
             .obtenerMisUnidades(auth).unidades
-            .filter { it.estado == "AUTORIZADA" }
+            .filter { it.estado == "AUTORIZADA" && (unidadId == 0 || it.idUnidad == unidadId) }
         val alumnos = RetrofitClient.academicoApi
             .obtenerEstudiantesAsignables(auth).estudiantes
         val mapa = mutableMapOf<Int, Set<Int>>()

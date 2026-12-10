@@ -19,7 +19,7 @@ import retrofit2.HttpException
 import java.io.IOException
 
 @Composable
-fun PantallaMisUnidadesServidor(navController: NavHostController) {
+fun PantallaMisUnidadesServidor(navController: NavHostController, unidadId: Int = 0) {
     val scope = rememberCoroutineScope()
     var unidades by remember { mutableStateOf<List<UnidadPropiaApi>>(emptyList()) }
     var cargando by remember { mutableStateOf(true) }
@@ -31,7 +31,7 @@ fun PantallaMisUnidadesServidor(navController: NavHostController) {
         val token = SesionActual.token
             ?: throw IllegalStateException("No existe una sesión activa")
         unidades = RetrofitClient.academicoApi
-            .obtenerMisUnidades("Bearer $token").unidades
+            .obtenerMisUnidades("Bearer $token").unidades.filter { unidadId == 0 || it.idUnidad == unidadId }
     }
 
     LaunchedEffect(Unit) {
@@ -57,8 +57,8 @@ fun PantallaMisUnidadesServidor(navController: NavHostController) {
     ) {
         EncabezadoInteriorMPAZ(
             navController,
-            titulo = "Mis unidades académicas",
-            descripcion = "Consulta tus unidades, el estado de revisión y las correcciones solicitadas por UTP."
+            titulo = if (unidadId == 0) "Mis unidades" else "Gestionar unidad",
+            descripcion = "Gestiona contenidos, actividades, revisión y asignaciones según el estado de la unidad."
         )
         Spacer(Modifier.height(18.dp))
         SeccionInteriorMPAZ("Mis unidades", "Información recuperada del microservicio Académico")
@@ -175,13 +175,20 @@ fun PantallaMisUnidadesServidor(navController: NavHostController) {
                             Text(if (procesandoId == unidad.idUnidad) "Preparando..." else "Iniciar corrección")
                         }
                     }
-                    "BORRADOR" -> OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = procesandoId == null,
-                        onClick = { navController.navigate("crear_contenido_servidor") }
-                    ) { Text("Crear o editar contenidos") }
+                    "BORRADOR" -> {
+                        Button(modifier = Modifier.fillMaxWidth(), enabled = procesandoId == null,
+                            onClick = { navController.navigate("crear_contenido_servidor?unidadId=${unidad.idUnidad}") }) { Text("1. Preparar contenidos") }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = procesandoId == null,
+                            onClick = { navController.navigate("actividades_docente_servidor?unidadId=${unidad.idUnidad}") }) { Text("2. Crear actividades e intentos") }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = procesandoId == null && unidad.totalContenidos > 0,
+                            onClick = { navController.navigate("crear_contenido_servidor?unidadId=${unidad.idUnidad}") }) { Text("3. Enviar a UTP desde contenidos") }
+                    }
                     "EN_REVISION" -> AvisoInteriorMPAZ("Esperando decisión de UTP.")
-                    "AUTORIZADA" -> AvisoInteriorMPAZ("Unidad autorizada. La edición está bloqueada.")
+                    "AUTORIZADA" -> {
+                        AvisoInteriorMPAZ("Unidad autorizada. La edición está bloqueada.")
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = { navController.navigate("asignaciones_servidor?unidadId=${unidad.idUnidad}") }) { Text("Asignar a estudiantes") }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { navController.navigate("lista_informes") }) { Text("Ver informes pedagógicos") }
+                    }
                 }
             }
         }

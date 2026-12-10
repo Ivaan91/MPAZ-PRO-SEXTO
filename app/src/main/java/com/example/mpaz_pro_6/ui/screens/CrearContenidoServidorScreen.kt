@@ -25,7 +25,7 @@ import retrofit2.HttpException
 import java.io.IOException
 
 @Composable
-fun PantallaCrearContenidoServidor(navController: NavHostController) {
+fun PantallaCrearContenidoServidor(navController: NavHostController, unidadId: Int = 0) {
     val scope = rememberCoroutineScope()
     var opciones by remember { mutableStateOf<List<OpcionUnidad>>(emptyList()) }
     var seleccionada by remember { mutableStateOf<OpcionUnidad?>(null) }
@@ -51,7 +51,7 @@ fun PantallaCrearContenidoServidor(navController: NavHostController) {
             val token = SesionActual.token
                 ?: throw IllegalStateException("Sesión no disponible")
             opciones = RetrofitClient.academicoApi
-                .obtenerOpcionesDocente("Bearer $token").opciones
+                .obtenerOpcionesDocente("Bearer $token").opciones.filter { unidadId == 0 || it.idUnidad == unidadId }
             seleccionada = opciones.firstOrNull()
         } catch (e: CancellationException) {
             throw e

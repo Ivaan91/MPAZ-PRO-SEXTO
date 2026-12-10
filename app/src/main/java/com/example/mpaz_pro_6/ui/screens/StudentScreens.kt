@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+
 @Composable
 fun PantallaHomeEstudiante(
     navController:
@@ -55,6 +57,8 @@ fun PantallaHomeEstudiante(
     var contenidosServidor by remember {
         mutableStateOf<List<ContenidoAcademico>>(emptyList())
     }
+    var catalogo by remember { mutableStateOf<List<String>>(emptyList()) }
+    var materiaAbierta by remember { mutableStateOf<String?>(null) }
     var cargandoAsignaturas by remember { mutableStateOf(true) }
     var errorAsignaturas by remember { mutableStateOf<String?>(null) }
     var recargaAsignaturas by remember { mutableIntStateOf(0) }
@@ -65,6 +69,7 @@ fun PantallaHomeEstudiante(
         try {
             val token = SesionActual.token
                 ?: throw IllegalStateException("Sesión no disponible")
+            catalogo = RetrofitClient.academicoApi.obtenerAsignaturasEstudiante("Bearer $token").asignaturas.map { it.nombre }
             contenidosServidor = RetrofitClient.academicoApi
                 .obtenerContenidosAutorizados("Bearer $token")
                 .contenidos
@@ -379,88 +384,36 @@ fun PantallaHomeEstudiante(
             CircularProgressIndicator(color = Paleta.Azul)
         } else if (errorAsignaturas != null) {
             Text(errorAsignaturas!!, color = Paleta.Rojo)
-        } else if (unidadesDisponibles.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Paleta.Bloqueado),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Lock, contentDescription = null,
-                        tint = Paleta.TextoSuave)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Tu profesor todavía no te ha asignado unidades. Aquí podrás comenzar a aprender.",
-                        color = Paleta.TextoSuave, fontSize = 12.sp)
-                }
-            }
-        }
-
-        unidadesDisponibles
-            .groupBy { it.asignatura }
-            .forEach { (nombreAsignatura, unidades) ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                nombreAsignatura,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Paleta.Texto,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                if (unidades.size == 1) "1 unidad" else "${unidades.size} unidades",
-                                fontSize = 11.sp,
-                                color = Paleta.VerdeOscuro
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        unidades.forEach { unidad ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate(
-                                            "unidad_servidor/${unidad.idUnidad}"
-                                        )
-                                    }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        unidad.unidad,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Paleta.Texto
-                                    )
-                                    Text(
-                                        "Toca para estudiar",
-                                        fontSize = 11.sp,
-                                        color = Paleta.TextoSuave
-                                    )
-                                }
-                                Icon(
-                                    Icons.Default.ChevronRight,
-                                    contentDescription = "Abrir unidad",
-                                    tint = Paleta.TextoSuave
-                                )
+        } else {
+            catalogo.chunked(2).forEach { fila ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fila.forEach { materia ->
+                        val unidades = unidadesDisponibles.filter { it.asignatura == materia }
+                        val abierta = materiaAbierta == materia
+                        Card(modifier = Modifier.weight(1f).heightIn(min = 114.dp).clickable(enabled = unidades.isNotEmpty()) {
+                            materiaAbierta = if (abierta) null else materia
+                        }, colors = CardDefaults.cardColors(containerColor = if (abierta) Paleta.AzulClaro else Color.White), shape = RoundedCornerShape(12.dp)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Icon(if (unidades.isEmpty()) Icons.Default.Lock else Icons.Default.MenuBook, null, tint = Paleta.AzulOscuro)
+                                Spacer(Modifier.height(6.dp))
+                                Text(materia, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                                Text(if (unidades.isEmpty()) "Sin unidades" else if (unidades.size == 1) "1 unidad" else "${unidades.size} unidades", fontSize = 11.sp, color = Paleta.TextoSuave)
                             }
                         }
                     }
+                    if (fila.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-        Spacer(Modifier.height(16.dp))
+            materiaAbierta?.let { materia ->
+                Text(materia, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                unidadesDisponibles.filter { it.asignatura == materia }.forEach { unidad ->
+                    OutlinedButton(onClick = { navController.navigate("unidad_servidor/${unidad.idUnidad}") }, modifier = Modifier.fillMaxWidth()) {
+                        Text(unidad.unidad, Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, "Abrir unidad")
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
 
         // -------------------------
         // RESUMEN ACADEMICO: datos reales de Gestion de Resultados.
@@ -471,7 +424,7 @@ fun PantallaHomeEstudiante(
             colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Column(modifier = Modifier.padding(18.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = "Tu avance general",
                     color = Color.White,
@@ -542,135 +495,169 @@ fun PantallaHomeEstudiante(
         // NOTIFICACIÓN
         // -------------------------
 
-        Card(
-            modifier =
-                Modifier.fillMaxWidth(),
-
-            colors =
-                CardDefaults
-                    .cardColors(
-                        containerColor =
-                            Paleta.AzulClaro
-                    ),
-
-            shape =
-                RoundedCornerShape(
-                    16.dp
-                )
-        ) {
-
-            Column(
+        if (asignaturaSugerida != null) {
+            Card(
                 modifier =
-                    Modifier.padding(
+                    Modifier.fillMaxWidth(),
+
+                colors =
+                    CardDefaults
+                        .cardColors(
+                            containerColor =
+                                Paleta.AzulClaro
+                        ),
+
+                shape =
+                    RoundedCornerShape(
                         16.dp
                     )
             ) {
 
-                Row(
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                Column(
+                    modifier =
+                        Modifier.padding(
+                            16.dp
+                        )
                 ) {
 
-                    Icon(
-                        imageVector =
-                            Icons.Default
-                                .Notifications,
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
 
-                        contentDescription =
-                            null,
+                        Icon(
+                            imageVector =
+                                Icons.Default
+                                    .Notifications,
 
-                        tint =
-                            Paleta.Azul
-                    )
+                            contentDescription =
+                                null,
+
+                            tint =
+                                Paleta.Azul
+                        )
+
+
+                        Spacer(
+                            Modifier.width(
+                                10.dp
+                            )
+                        )
+
+
+                        Column {
+
+                            Text(
+                                text =
+                                    "Recordatorio de estudio",
+
+                                fontWeight =
+                                    FontWeight.Bold,
+
+                                color =
+                                    Paleta.AzulOscuro
+                            )
+
+
+                            Text(
+                                text =
+
+                                    if (
+                                        asignaturaSugerida !=
+                                        null
+                                    ) {
+
+                                        "Recibe un recordatorio para continuar ${asignaturaSugerida.asignatura}."
+
+                                    } else {
+
+                                        "Disponible al tener una unidad autorizada y asignada."
+                                    },
+
+                                fontSize =
+                                    12.sp,
+
+                                color =
+                                    Paleta.TextoSuave
+                            )
+                        }
+                    }
 
 
                     Spacer(
-                        Modifier.width(
-                            10.dp
+                        Modifier.height(
+                            12.dp
                         )
                     )
 
 
-                    Column {
+                    Button(
+                        enabled =
+                            asignaturaSugerida !=
+                                    null,
 
-                        Text(
-                            text =
-                                "Recordatorio de estudio",
+                        onClick = {
 
-                            fontWeight =
-                                FontWeight.Bold,
-
-                            color =
-                                Paleta.AzulOscuro
-                        )
-
-
-                        Text(
-                            text =
-
-                                if (
-                                    asignaturaSugerida !=
-                                    null
-                                ) {
-
-                                    "Recibe un recordatorio para continuar ${asignaturaSugerida.asignatura}."
-
-                                } else {
-
-                                    "Disponible al tener una unidad autorizada y asignada."
-                                },
-
-                            fontSize =
-                                12.sp,
-
-                            color =
-                                Paleta.TextoSuave
-                        )
-                    }
-                }
-
-
-                Spacer(
-                    Modifier.height(
-                        12.dp
-                    )
-                )
-
-
-                Button(
-                    enabled =
-                        asignaturaSugerida !=
-                                null,
-
-                    onClick = {
-
-                        val sugerida =
-                            asignaturaSugerida
-                                ?: return@Button
-
-
-                        if (
-                            Build.VERSION.SDK_INT >=
-                            Build.VERSION_CODES
-                                .TIRAMISU
-                        ) {
-
-                            val permiso =
-                                ContextCompat
-                                    .checkSelfPermission(
-
-                                        context,
-
-                                        Manifest.permission
-                                            .POST_NOTIFICATIONS
-                                    )
+                            val sugerida =
+                                asignaturaSugerida
+                                    ?: return@Button
 
 
                             if (
-                                permiso ==
-                                PackageManager
-                                    .PERMISSION_GRANTED
+                                Build.VERSION.SDK_INT >=
+                                Build.VERSION_CODES
+                                    .TIRAMISU
                             ) {
+
+                                val permiso =
+                                    ContextCompat
+                                        .checkSelfPermission(
+
+                                            context,
+
+                                            Manifest.permission
+                                                .POST_NOTIFICATIONS
+                                        )
+
+
+                                if (
+                                    permiso ==
+                                    PackageManager
+                                        .PERMISSION_GRANTED
+                                ) {
+
+                                    val enviada =
+                                        NotificationHelper
+                                            .mostrarRecordatorio(
+
+                                                context,
+
+                                                sugerida.asignatura
+                                            )
+
+
+                                    mensajeNotificacion =
+
+                                        if (enviada) {
+
+                                            "Recordatorio enviado."
+
+                                        } else {
+
+                                            "No se pudo enviar el recordatorio."
+                                        }
+
+                                } else {
+
+                                    permisoNotificaciones
+                                        .launch(
+
+                                            Manifest.permission
+                                                .POST_NOTIFICATIONS
+                                        )
+                                }
+
+                            } else {
 
                                 val enviada =
                                     NotificationHelper
@@ -692,87 +679,37 @@ fun PantallaHomeEstudiante(
 
                                         "No se pudo enviar el recordatorio."
                                     }
-
-                            } else {
-
-                                permisoNotificaciones
-                                    .launch(
-
-                                        Manifest.permission
-                                            .POST_NOTIFICATIONS
-                                    )
                             }
+                        },
 
-                        } else {
+                        modifier =
+                            Modifier.fillMaxWidth(),
 
-                            val enviada =
-                                NotificationHelper
-                                    .mostrarRecordatorio(
+                        colors =
+                            ButtonDefaults
+                                .buttonColors(
+                                    containerColor =
+                                        Paleta.Azul
+                                ),
 
-                                        context,
+                        shape =
+                            RoundedCornerShape(
+                                12.dp
+                            )
+                    ) {
 
-                                        sugerida.asignatura
-                                    )
+                        Icon(
+                            imageVector =
+                                Icons.Default
+                                    .Notifications,
 
-
-                            mensajeNotificacion =
-
-                                if (enviada) {
-
-                                    "Recordatorio enviado."
-
-                                } else {
-
-                                    "No se pudo enviar el recordatorio."
-                                }
-                        }
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    colors =
-                        ButtonDefaults
-                            .buttonColors(
-                                containerColor =
-                                    Paleta.Azul
-                            ),
-
-                    shape =
-                        RoundedCornerShape(
-                            12.dp
+                            contentDescription =
+                                null
                         )
-                ) {
 
-                    Icon(
-                        imageVector =
-                            Icons.Default
-                                .Notifications,
-
-                        contentDescription =
-                            null
-                    )
-
-
-                    Spacer(
-                        Modifier.width(
-                            8.dp
-                        )
-                    )
-
-
-                    Text(
-                        text =
-                            "Recordarme estudiar"
-                    )
-                }
-
-
-                mensajeNotificacion
-                    ?.let { mensaje ->
 
                         Spacer(
-                            Modifier.height(
+                            Modifier.width(
                                 8.dp
                             )
                         )
@@ -780,24 +717,43 @@ fun PantallaHomeEstudiante(
 
                         Text(
                             text =
-                                mensaje,
-
-                            fontSize =
-                                12.sp,
-
-                            color =
-                                Paleta.TextoSuave
+                                "Recordarme estudiar"
                         )
                     }
+
+
+                    mensajeNotificacion
+                        ?.let { mensaje ->
+
+                            Spacer(
+                                Modifier.height(
+                                    8.dp
+                                )
+                            )
+
+
+                            Text(
+                                text =
+                                    mensaje,
+
+                                fontSize =
+                                    12.sp,
+
+                                color =
+                                    Paleta.TextoSuave
+                            )
+                        }
+                }
             }
-        }
 
 
-        Spacer(
-            Modifier.height(
-                20.dp
+            Spacer(
+                Modifier.height(
+                    20.dp
+                )
             )
-        )
+
+        }
 
         // Consultar contenidos reales desde Node.js
         Button(

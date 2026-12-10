@@ -400,7 +400,7 @@ fun PantallaDetalleUnidadServidor(
                                 Spacer(Modifier.height(12.dp))
                                 Button(
                                     onClick = {
-                                        navController.navigate("actividades_estudiante_servidor")
+                                        navController.navigate("actividades_estudiante_servidor?actividadId=${actividad.idActividad}")
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = Paleta.Azul)
@@ -408,7 +408,7 @@ fun PantallaDetalleUnidadServidor(
                                     Text("Ir a resolver la actividad")
                                 }
                                 Text(
-                                    "En la lista de actividades, selecciona «${actividad.titulo}».",
+                                    "Abre esta actividad para responder las preguntas.",
                                     fontSize = 11.sp, color = Paleta.TextoSuave
                                 )
                             }

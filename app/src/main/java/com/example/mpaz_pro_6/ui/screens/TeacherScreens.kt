@@ -106,63 +106,13 @@ fun PantallaHomeDocente(navController: NavHostController) {
 
         Spacer(Modifier.height(12.dp))
 
-        // Conservamos la tarjeta azul original, pero reemplazamos los porcentajes simulados.
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(Modifier.padding(14.dp)) {
-                Text("Resumen académico", color = Color.White, fontSize = 13.sp)
-                Text(
-                    if (cargando) "…" else "${unidades.size} unidades",
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "${unidades.count { it.estado == "AUTORIZADA" }} autorizadas",
-                        color = Color.White, fontSize = 12.sp
-                    )
-                    Text(
-                        "${unidades.count { it.estado == "EN_REVISION" }} en revisión",
-                        color = Color.White, fontSize = 12.sp
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    if (actividades.size == 1) "1 actividad creada · Datos del servidor"
-                    else "${actividades.size} actividades creadas · Datos del servidor",
-                    color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp
-                )
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(if (cargando) "Cargando…" else "${unidades.size} unidades · ${unidades.count { it.estado == "EN_REVISION" }} en revisión", fontSize = 12.sp, color = Paleta.TextoSuave, modifier = Modifier.weight(1f))
+            TextButton(enabled = !cargando, onClick = { scope.launch {
+                cargando = true; error = null
+                try { cargarResumen() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = "No fue posible actualizar los datos." } finally { cargando = false }
+            } }) { Text("Actualizar") }
         }
-
-        Spacer(Modifier.height(10.dp))
-        BotonActualizarMPAZ(
-            texto = "Actualizar resumen",
-            enabled = !cargando,
-            onClick = {
-                scope.launch {
-                    cargando = true
-                    error = null
-                    try {
-                        cargarResumen()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        error = "No fue posible actualizar los datos."
-                    } finally {
-                        cargando = false
-                    }
-                }
-            }
-        )
 
         if (cargando) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -185,20 +135,20 @@ fun PantallaHomeDocente(navController: NavHostController) {
         if (!cargando && error == null && unidades.isEmpty()) {
             Text("Aún no tienes unidades. Crea tu primera unidad para comenzar.", color = Paleta.TextoSuave)
         }
-        unidades.take(3).forEach { unidad ->
-            TarjetaInteriorMPAZ(Modifier.padding(top = 6.dp)) {
-                Text(unidad.titulo, color = Paleta.Texto, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                EtiquetaEstadoMPAZ(unidad.estado)
+        unidades.forEach { unidad ->
+            TarjetaInteriorMPAZ(Modifier.padding(top = 8.dp).clickable { navController.navigate("mis_unidades_servidor?unidadId=${unidad.idUnidad}") }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(unidad.titulo, color = Paleta.Texto, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        EtiquetaEstadoMPAZ(unidad.estado)
+                        Text("${unidad.totalContenidos} contenidos", fontSize = 12.sp, color = Paleta.TextoSuave)
+                    }
+                    Icon(Icons.Default.ChevronRight, "Gestionar unidad", tint = Paleta.Azul)
+                }
             }
         }
-        TextButton(onClick = { navController.navigate("mis_unidades_servidor") }) { Text("Ver mis unidades y correcciones") }
-        Text("Preparar y publicar", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
-        Spacer(Modifier.height(8.dp))
-        AccesoDocenteOriginal("1. Preparar contenidos", "Agrega material de estudio.", Paleta.AzulClaro, Paleta.AzulOscuro, Icons.Default.MenuBook) { navController.navigate("crear_contenido_servidor") }
-        AccesoDocenteOriginal("2. Crear actividades", "Preguntas, alternativas e intentos.", Paleta.AmbarClaro, Paleta.AmbarOscuro, Icons.Default.Settings) { navController.navigate("actividades_docente_servidor") }
-        AccesoDocenteOriginal("3. Enviar a UTP", "Envía la unidad desde el editor de contenidos.", Paleta.AzulClaro, Paleta.AzulOscuro, Icons.Default.MenuBook) { navController.navigate("crear_contenido_servidor") }
-        AccesoDocenteOriginal("4. Asignar unidades", "Solo unidades autorizadas por UTP.", Paleta.AzulClaro, Paleta.AzulOscuro, Icons.Default.MenuBook) { navController.navigate("asignaciones_servidor") }
+        Spacer(Modifier.height(16.dp))
         Text("Seguimiento", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
         Spacer(Modifier.height(8.dp))
         AccesoDocenteOriginal("Resultados e informes", "Consulta y descarga informes pedagógicos.", Paleta.AmbarClaro, Paleta.AmbarOscuro, Icons.Default.MenuBook) { navController.navigate("lista_informes") }

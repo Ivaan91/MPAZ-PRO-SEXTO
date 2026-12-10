@@ -1,5 +1,6 @@
 package com.example.mpaz_pro_6.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,9 @@ fun PantallaHomeUTP(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     var docentes by remember { mutableStateOf<List<DocenteUtpApi>>(emptyList()) }
     var docenteFiltro by remember { mutableStateOf<Int?>(null) }
+    var mostrandoLista by remember { mutableStateOf(false) }
+    var unidadesDocente by remember { mutableStateOf<List<UnidadPendienteApi>>(emptyList()) }
+    var filtroEstado by remember { mutableStateOf("TODAS") }
     var pendientes by remember { mutableStateOf<List<UnidadPendienteApi>>(emptyList()) }
     var seleccionadaId by remember { mutableStateOf<Int?>(null) }
     var detalle by remember { mutableStateOf<DetalleRevisionResponse?>(null) }
@@ -60,6 +64,7 @@ fun PantallaHomeUTP(navController: NavHostController) {
             .obtenerPendientesUtp("Bearer $token").unidades
         docentes = RetrofitClient.academicoApi.obtenerDocentesUtp("Bearer $token").docentes
         pendientes = lista
+        unidadesDocente = docenteFiltro?.let { RetrofitClient.academicoApi.obtenerUnidadesDocenteUtp("Bearer $token", it).unidades } ?: emptyList()
         val filtradas = lista.filter { docenteFiltro == null || it.idDocente == docenteFiltro }
         val elegida = filtradas.firstOrNull { it.idUnidad == seleccionadaId }
         seleccionadaId = elegida?.idUnidad
@@ -85,6 +90,17 @@ fun PantallaHomeUTP(navController: NavHostController) {
 
     val visibles = pendientes.filter { docenteFiltro == null || it.idDocente == docenteFiltro }
     val seleccionada = visibles.firstOrNull { it.idUnidad == seleccionadaId }
+    val scroll = rememberScrollState()
+    fun volverNivel() {
+        if (seleccionadaId != null) {
+            seleccionadaId = null; detalle = null; actividades = emptyList(); observacion = ""
+        } else {
+            mostrandoLista = false; docenteFiltro = null; unidadesDocente = emptyList(); filtroEstado = "TODAS"
+        }
+    }
+    BackHandler(enabled = mostrandoLista && !cargando && !procesando) { volverNivel() }
+    BackHandler(enabled = mostrandoLista && (cargando || procesando)) { }
+    LaunchedEffect(mostrandoLista, docenteFiltro, seleccionadaId) { scroll.scrollTo(0) }
     val preguntasTotal = actividades.sumOf { it.preguntas.size }
     val objetivosPreguntas = actividades.flatMap { ac ->
         ac.preguntas.map { it.objetivo }
@@ -95,7 +111,7 @@ fun PantallaHomeUTP(navController: NavHostController) {
             .background(Paleta.Fondo)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(20.dp)
     ) {
         // Encabezado y distribución de la pantalla UTP original.
@@ -144,67 +160,62 @@ fun PantallaHomeUTP(navController: NavHostController) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
-        // Un único mensaje cuando no hay pendientes (evita 3 avisos iguales).
-        if (!cargando && pendientes.isEmpty() && errorMensaje == null) {
-            Spacer(Modifier.height(16.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(18.dp)) {
-                    Text(
-                        "Todo al día",
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "No tienes unidades pendientes de revisión. " +
-                                "Cuando un docente envíe una, aparecerá aquí.",
-                        color = Color.White.copy(alpha = 0.92f),
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    )
+        if (!mostrandoLista) {
+            TarjetaInteriorMPAZ {
+                Text("${pendientes.size} revisiones pendientes", color = Paleta.AzulOscuro, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(if (pendientes.isEmpty()) "No hay unidades por revisar." else "Selecciona un docente o revisa todas.", color = Paleta.TextoSuave, fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Equipo docente", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+            TextButton(enabled = !cargando && !procesando, onClick = {
+                docenteFiltro = null; mostrandoLista = true; filtroEstado = "TODAS"
+            }) { Text("Todas las revisiones (${pendientes.size})") }
+            docentes.sortedByDescending { it.pendientes }.forEach { docente ->
+                TarjetaInteriorMPAZ(Modifier.padding(bottom = 8.dp).clickable(enabled = !cargando && !procesando) {
+                    docenteFiltro = docente.idDocente; mostrandoLista = true; filtroEstado = "TODAS"
+                    seleccionadaId = null; detalle = null; actividades = emptyList(); observacion = ""; unidadesDocente = emptyList()
+                    scope.launch {
+                        cargando = true; errorMensaje = null; mensaje = null
+                        try { cargarPendientes() } catch (e: CancellationException) { throw e } catch (e: Exception) { errorMensaje = "No se pudieron consultar las unidades del docente." } finally { cargando = false }
+                    }
+                }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(docente.nombre.removeSuffix(" (Demo)"), fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                            Text(docente.asignatura ?: "Sin asignatura", fontSize = 12.sp, color = Paleta.TextoSuave)
+                            Text(if (docente.pendientes == 0) "Sin pendientes" else if (docente.pendientes == 1) "1 pendiente" else "${docente.pendientes} pendientes", fontSize = 12.sp, color = if (docente.pendientes > 0) Paleta.AmbarOscuro else Paleta.VerdeOscuro)
+                        }
+                        Text("›", color = Paleta.Azul, fontSize = 24.sp)
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Text("Equipo docente", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
-        TextButton(enabled = !cargando && !procesando, onClick = {
-            docenteFiltro = null; seleccionadaId = null; detalle = null; actividades = emptyList(); observacion = ""
-        }) { Text("Ver todas las revisiones (${pendientes.size})") }
-        docentes.forEach { docente ->
-            TarjetaInteriorMPAZ(Modifier.padding(bottom = 8.dp).clickable(enabled = !cargando && !procesando) {
-                docenteFiltro = docente.idDocente; seleccionadaId = null; detalle = null; actividades = emptyList(); observacion = ""
-            }) {
-                Text(docente.nombre, fontWeight = FontWeight.Bold, color = Paleta.Texto)
-                Text(docente.asignatura ?: "Sin asignatura", color = Paleta.TextoSuave)
-                Text("${docente.pendientes} pendientes · ${docente.autorizadas} autorizadas · ${docente.borradores} borradores · ${docente.rechazadas} rechazadas", color = Paleta.AzulOscuro, fontSize = 12.sp)
-                if (docenteFiltro == docente.idDocente) Text("Docente seleccionado", color = Paleta.Azul, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (docenteFiltro != null && visibles.isEmpty() && !cargando) Text("Este docente no tiene revisiones pendientes.", color = Paleta.TextoSuave)
-        if (visibles.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Text("Unidades por revisar", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Paleta.Texto)
-            visibles.forEach { unidad ->
-                OutlinedButton(
-                    enabled = !procesando && !cargando,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    onClick = {
-                        seleccionadaId = unidad.idUnidad; observacion = ""; mensaje = null; errorMensaje = null
-                        scope.launch {
-                            cargando = true
-                            try { cargarUnidad(unidad.idUnidad) }
-                            catch (e: CancellationException) { throw e }
-                            catch (e: Exception) { errorMensaje = "No se pudo consultar esta unidad." }
-                            finally { cargando = false }
+        } else {
+            TextButton(enabled = !cargando && !procesando, onClick = { volverNivel() }) { Text(if (seleccionadaId != null) "‹ Volver a unidades" else "‹ Volver al equipo docente") }
+            if (seleccionadaId == null) {
+                Text(docentes.firstOrNull { it.idDocente == docenteFiltro }?.nombre?.removeSuffix(" (Demo)") ?: "Todas las revisiones", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Paleta.Texto)
+                if (docenteFiltro != null) {
+                    listOf(listOf("TODAS" to "Todas", "EN_REVISION" to "Pendientes"), listOf("BORRADOR" to "Borradores", "AUTORIZADA" to "Autorizadas", "RECHAZADA" to "Rechazadas")).forEach { fila ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            fila.forEach { (valor, texto) -> FilterChip(selected = filtroEstado == valor, onClick = { filtroEstado = valor }, label = { Text(texto, fontSize = 10.sp) }, modifier = Modifier.weight(1f)) }
                         }
                     }
-                ) { Text("${unidad.asignatura} · ${unidad.titulo}") }
+                }
+                val lista = if (docenteFiltro == null) visibles else unidadesDocente.filter { filtroEstado == "TODAS" || it.estado == filtroEstado }
+                if (lista.isEmpty() && !cargando && errorMensaje == null) AvisoInteriorMPAZ("No hay unidades en esta categoría.")
+                lista.forEach { unidad ->
+                    TarjetaInteriorMPAZ(Modifier.padding(top = 8.dp)) {
+                        Text(unidad.titulo, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                        Text(unidad.asignatura, color = Paleta.TextoSuave, fontSize = 12.sp)
+                        EtiquetaEstadoMPAZ(unidad.estado)
+                        if (unidad.estado == "EN_REVISION") Button(enabled = !procesando && !cargando, modifier = Modifier.fillMaxWidth(), onClick = {
+                            seleccionadaId = unidad.idUnidad; observacion = ""; mensaje = null; errorMensaje = null
+                            scope.launch {
+                                cargando = true
+                                try { cargarUnidad(unidad.idUnidad) } catch (e: CancellationException) { throw e } catch (e: Exception) { errorMensaje = "No se pudo consultar esta unidad." } finally { cargando = false }
+                            }
+                        }) { Text("Revisar unidad") }
+                    }
+                }
             }
         }
         if (seleccionada != null) {

@@ -287,9 +287,9 @@ fun AppNavigation(
             }
         }
 
-        composable(route = "actividades_estudiante_servidor") {
+        composable(route = "actividades_estudiante_servidor?actividadId={actividadId}", arguments = listOf(navArgument("actividadId") { type = NavType.IntType; defaultValue = 0 })) { entrada ->
             RutaProtegida(navController, "Estudiante") {
-                PantallaActividadesEstudiante(navController)
+                PantallaActividadesEstudiante(navController, actividadId = entrada.arguments?.getInt("actividadId") ?: 0)
             }
         }
 
@@ -519,27 +519,27 @@ fun AppNavigation(
             }
         }
 
-        composable(route = "crear_contenido_servidor") {
+        composable(route = "crear_contenido_servidor?unidadId={unidadId}", arguments = listOf(navArgument("unidadId") { type = NavType.IntType; defaultValue = 0 })) { entrada ->
             RutaProtegida(navController, "Docente") {
-                PantallaCrearContenidoServidor(navController)
+                PantallaCrearContenidoServidor(navController, entrada.arguments?.getInt("unidadId") ?: 0)
             }
         }
 
-        composable(route = "mis_unidades_servidor") {
+        composable(route = "mis_unidades_servidor?unidadId={unidadId}", arguments = listOf(navArgument("unidadId") { type = NavType.IntType; defaultValue = 0 })) { entrada ->
             RutaProtegida(navController, "Docente") {
-                PantallaMisUnidadesServidor(navController)
+                PantallaMisUnidadesServidor(navController, entrada.arguments?.getInt("unidadId") ?: 0)
             }
         }
 
-        composable(route = "asignaciones_servidor") {
+        composable(route = "asignaciones_servidor?unidadId={unidadId}", arguments = listOf(navArgument("unidadId") { type = NavType.IntType; defaultValue = 0 })) { entrada ->
             RutaProtegida(navController, "Docente") {
-                PantallaAsignacionesServidor(navController)
+                PantallaAsignacionesServidor(navController, entrada.arguments?.getInt("unidadId") ?: 0)
             }
         }
 
-        composable(route = "actividades_docente_servidor") {
+        composable(route = "actividades_docente_servidor?unidadId={unidadId}", arguments = listOf(navArgument("unidadId") { type = NavType.IntType; defaultValue = 0 })) { entrada ->
             RutaProtegida(navController, "Docente") {
-                PantallaActividadesDocente(navController)
+                PantallaActividadesDocente(navController, entrada.arguments?.getInt("unidadId") ?: 0)
             }
         }
 

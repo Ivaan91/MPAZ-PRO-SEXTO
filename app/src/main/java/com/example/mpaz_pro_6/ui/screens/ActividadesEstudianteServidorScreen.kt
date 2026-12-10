@@ -1,4 +1,3 @@
-
 package com.example.mpaz_pro_6.ui.screens
 
 import androidx.compose.foundation.background
@@ -22,6 +21,7 @@ import com.example.mpaz_pro_6.viewmodel.ActividadesEstudianteViewModel
 fun PantallaActividadesEstudiante(
 
     navController: NavHostController,
+    actividadId: Int = 0,
 
     viewModel: ActividadesEstudianteViewModel =
         viewModel()
@@ -32,6 +32,14 @@ fun PantallaActividadesEstudiante(
     LaunchedEffect(Unit) {
 
         viewModel.cargar()
+    }
+
+    var aperturaAutomatica by androidx.compose.runtime.saveable.rememberSaveable(actividadId) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(estado.cargando, estado.actividades, actividadId) {
+        if (!aperturaAutomatica && actividadId > 0 && !estado.cargando && estado.actividades.any { it.idActividad == actividadId }) {
+            aperturaAutomatica = true
+            viewModel.abrirActividad(actividadId)
+        }
     }
 
     val actividad =

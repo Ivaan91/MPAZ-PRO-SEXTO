@@ -32,6 +32,16 @@ router.get("/catalogos", autenticar, autorizar("Docente"), async (req, res) => {
         });
     }
 });
+// Catálogo de asignaturas visible al estudiante, sin exponer unidades no asignadas.
+router.get("/asignaturas-estudiante", autenticar, autorizar("Estudiante"), async (req, res) => {
+    try {
+        const asignaturas = await db.prepare("SELECT id_asignatura, nombre FROM ASIGNATURA ORDER BY nombre").all();
+        return res.json({ asignaturas, objetivos: [] });
+    } catch (error) {
+        console.error("Error al consultar asignaturas:", error);
+        return res.status(500).json({ mensaje: "No se pudieron obtener las asignaturas" });
+    }
+});
 // Crear una unidad académica
 router.post("/", autenticar, autorizar("Docente"), async (req, res) => {
     const { id_asignatura, id_oa, titulo, descripcion = "" } = req.body || {};

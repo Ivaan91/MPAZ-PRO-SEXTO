@@ -88,6 +88,7 @@ data class DocenteUtpApi(
     val rechazadas: Int
 )
 data class DocentesUtpResponse(val docentes: List<DocenteUtpApi>)
+data class UnidadesDocenteUtpResponse(val unidades: List<UnidadPendienteApi>)
 
 data class UnidadPendienteApi(
     @SerializedName("id_docente") val idDocente: Int,
@@ -256,6 +257,12 @@ data class MensajeAcademicoResponse(
 
 // Endpoints del microservicio Académico
 interface AcademicoApi {
+    @GET("utp/docentes/{id}/unidades")
+    suspend fun obtenerUnidadesDocenteUtp(@Header("Authorization") token: String, @Path("id") id: Int): UnidadesDocenteUtpResponse
+
+    @GET("unidades/asignaturas-estudiante")
+    suspend fun obtenerAsignaturasEstudiante(@Header("Authorization") token: String): CatalogosResponse
+
     @GET("utp/docentes")
     suspend fun obtenerDocentesUtp(@Header("Authorization") token: String): DocentesUtpResponse
 
