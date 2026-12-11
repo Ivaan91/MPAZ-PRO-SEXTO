@@ -17,6 +17,10 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,7 +46,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
-
 
 @Composable
 fun PantallaHomeEstudiante(
@@ -386,18 +389,29 @@ fun PantallaHomeEstudiante(
             Text(errorAsignaturas!!, color = Paleta.Rojo)
         } else {
             catalogo.chunked(2).forEach { fila ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 112.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     fila.forEach { materia ->
                         val unidades = unidadesDisponibles.filter { it.asignatura == materia }
                         val abierta = materiaAbierta == materia
-                        Card(modifier = Modifier.weight(1f).heightIn(min = 114.dp).clickable(enabled = unidades.isNotEmpty()) {
+                        Card(modifier = Modifier.weight(1f).fillMaxHeight().clickable(enabled = unidades.isNotEmpty()) {
                             materiaAbierta = if (abierta) null else materia
                         }, colors = CardDefaults.cardColors(containerColor = if (abierta) Paleta.AzulClaro else Color.White), shape = RoundedCornerShape(12.dp)) {
                             Column(Modifier.padding(12.dp)) {
-                                Icon(if (unidades.isEmpty()) Icons.Default.Lock else Icons.Default.MenuBook, null, tint = Paleta.AzulOscuro)
+                                val (nombreCorto, icono) = when {
+                                    materia.startsWith("Matemática") -> "Matemática" to Icons.Default.Calculate
+                                    materia.startsWith("Ciencias") -> "Ciencias Naturales" to Icons.Default.Science
+                                    materia.startsWith("Historia") -> "Historia" to Icons.Default.Public
+                                    materia.startsWith("Lenguaje") -> "Lenguaje" to Icons.Default.AutoStories
+                                    else -> materia to Icons.Default.MenuBook
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(icono, contentDescription = materia, tint = Paleta.AzulOscuro)
+                                    Spacer(Modifier.weight(1f))
+                                    if (unidades.isEmpty()) Icon(Icons.Default.Lock, "Sin unidades asignadas", tint = Paleta.TextoSuave, modifier = Modifier.size(16.dp))
+                                }
                                 Spacer(Modifier.height(6.dp))
-                                Text(materia, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
-                                Text(if (unidades.isEmpty()) "Sin unidades" else if (unidades.size == 1) "1 unidad" else "${unidades.size} unidades", fontSize = 11.sp, color = Paleta.TextoSuave)
+                                Text(nombreCorto, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Paleta.Texto)
+                                Text(if (unidades.isEmpty()) "Sin unidades" else cantidadMPAZ(unidades.size, "unidad", "unidades") + " · Abrir", fontSize = 11.sp, color = if (unidades.isEmpty()) Paleta.TextoSuave else Paleta.AzulOscuro)
                             }
                         }
                     }
@@ -406,7 +420,7 @@ fun PantallaHomeEstudiante(
             }
             materiaAbierta?.let { materia ->
                 Text(materia, fontWeight = FontWeight.Bold, color = Paleta.Texto)
-                unidadesDisponibles.filter { it.asignatura == materia }.forEach { unidad ->
+                unidadesDisponibles.filter { it.asignatura == materia }.sortedBy { numeroUnidadMPAZ(it.unidad) }.forEach { unidad ->
                     OutlinedButton(onClick = { navController.navigate("unidad_servidor/${unidad.idUnidad}") }, modifier = Modifier.fillMaxWidth()) {
                         Text(unidad.unidad, Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, "Abrir unidad")
                     }
@@ -460,7 +474,7 @@ fun PantallaHomeEstudiante(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (cargandoAsignaturas) {
                         "Consultando tus asignaturas…"
@@ -476,16 +490,9 @@ fun PantallaHomeEstudiante(
                     color = Color.White,
                     fontSize = 12.sp
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = errorProgreso ?: when {
-                        cargandoProgreso -> "Cargando datos de Gestión de Resultados…"
-                        totalEtapas == 0 -> "Todavía no hay contenidos o actividades para medir tu avance."
-                        else -> "Completa tus contenidos y actividades para avanzar."
-                    },
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 12.sp
-                )
+                errorProgreso?.let {
+                    Text(it, color = Color.White, fontSize = 12.sp)
+                }
             }
         }
 

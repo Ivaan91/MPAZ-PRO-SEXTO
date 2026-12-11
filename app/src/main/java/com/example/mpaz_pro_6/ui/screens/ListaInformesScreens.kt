@@ -1,4 +1,3 @@
-
 package com.example.mpaz_pro_6.ui.screens
 
 import androidx.activity.compose.BackHandler
@@ -190,7 +189,7 @@ fun PantallaListaInformes(
                 ) {
 
                     Column(
-                        Modifier.padding(20.dp)
+                        Modifier.padding(14.dp)
                     ) {
 
                         Text(
@@ -201,7 +200,7 @@ fun PantallaListaInformes(
                         Spacer(Modifier.height(8.dp))
 
                         Text(
-                            "${estado.informes.size} informes",
+                            cantidadMPAZ(estado.informes.size, "informe", "informes"),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme
@@ -211,7 +210,7 @@ fun PantallaListaInformes(
                         Spacer(Modifier.height(8.dp))
 
                         Text(
-                            "$pendientes pendientes · $validados validados",
+                            "${cantidadMPAZ(pendientes, "pendiente", "pendientes")} · ${cantidadMPAZ(validados, "validado", "validados")}",
                             color = Color.White
                         )
                     }
@@ -341,7 +340,7 @@ fun PantallaListaInformes(
                     )
 
                     Text(
-                        "Fecha: ${informe.fechaGeneracion ?: "Sin registro"}"
+                        "Fecha: ${fechaVisibleMPAZ(informe.fechaGeneracion)}"
                     )
 
                     Spacer(Modifier.height(12.dp))
@@ -353,7 +352,7 @@ fun PantallaListaInformes(
                         Spacer(Modifier.height(8.dp))
 
                         Text(
-                            "Validado: $it",
+                            "Validado: ${fechaVisibleMPAZ(it)}",
                             color = Paleta.VerdeOscuro
                         )
                     }
@@ -618,8 +617,8 @@ fun PantallaListaInformes(
                 BotonDescargarInformeServidor(
                     informe = informe,
                     habilitado = !estado.cargando &&
-                        !estado.validando &&
-                        estado.error == null
+                            !estado.validando &&
+                            estado.error == null
                 )
             }
 

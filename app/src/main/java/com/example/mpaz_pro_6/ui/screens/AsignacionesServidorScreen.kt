@@ -109,7 +109,7 @@ fun PantallaAsignacionesServidor(navController: NavHostController, unidadId: Int
         }
         Spacer(Modifier.height(8.dp))
 
-        unidades.forEach { unidad ->
+        unidades.sortedBy { numeroUnidadMPAZ(it.titulo) }.forEach { unidad ->
             TarjetaInteriorMPAZ(Modifier.padding(bottom = 12.dp)) {
                 Text(unidad.asignatura, color = Paleta.AzulOscuro,
                     style = MaterialTheme.typography.labelLarge)

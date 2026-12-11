@@ -70,6 +70,8 @@ fun PantallaLogin(
             .background(
                 Color(0xFFF8F9FA)
             )
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .imePadding()
             .verticalScroll(
                 rememberScrollState()

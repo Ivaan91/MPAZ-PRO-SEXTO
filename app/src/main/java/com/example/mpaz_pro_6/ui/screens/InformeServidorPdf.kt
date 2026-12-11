@@ -1,4 +1,3 @@
-
 package com.example.mpaz_pro_6.ui.screens
 
 import android.graphics.Paint
@@ -201,7 +200,7 @@ object InformeServidorPdf {
 
             pdf.campo(
                 "Fecha de generación",
-                informe.fechaGeneracion ?: "Sin registro"
+                fechaVisibleMPAZ(informe.fechaGeneracion)
             )
 
             pdf.campo(
@@ -214,7 +213,7 @@ object InformeServidorPdf {
 
             informe.fechaValidacion?.let {
 
-                pdf.campo("Fecha de validación", it)
+                pdf.campo("Fecha de validación", fechaVisibleMPAZ(it))
             }
 
             pdf.seccion("Resumen de resultados")
@@ -336,9 +335,9 @@ private class EscritorInformeServidor {
 
     private var pagina: PdfDocument.Page? = null
     private var numeroPagina = 0
-    private var y = 48f
+    private var y = 36f
 
-    private val margen = 48f
+    private val margen = 36f
     private val ancho = 595
     private val alto = 842
 
@@ -392,7 +391,7 @@ private class EscritorInformeServidor {
         altura: Float
     ) {
 
-        if (y + altura > alto - 60f) {
+        if (y + altura > alto - 48f) {
 
             nuevaPagina()
         }
@@ -414,7 +413,7 @@ private class EscritorInformeServidor {
 
         while (pendiente.isNotEmpty()) {
 
-            asegurarEspacio(tamano + 8f)
+            asegurarEspacio(tamano + 6f)
 
             pintura.textSize = tamano
             pintura.color = color
@@ -446,7 +445,7 @@ private class EscritorInformeServidor {
                 .substring(0, corte)
                 .trim()
 
-            y += tamano + 5f
+            y += tamano + 3f
 
             pagina!!.canvas.drawText(
                 linea,
@@ -473,9 +472,9 @@ private class EscritorInformeServidor {
 
     fun seccion(texto: String) {
 
-        asegurarEspacio(55f)
+        asegurarEspacio(45f)
 
-        y += 14f
+        y += 10f
 
         escribir(
             texto,
@@ -494,7 +493,7 @@ private class EscritorInformeServidor {
             false
         )
 
-        y += 3f
+        y += 2f
     }
 
     fun campo(
@@ -561,7 +560,7 @@ private class EscritorInformeServidor {
             )
         }
 
-        y += 19f
+        y += 15f
     }
 
     fun obtenerBytes(): ByteArray {

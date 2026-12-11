@@ -63,7 +63,7 @@ fun EncabezadoInteriorMPAZ(
         colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
         shape = RoundedCornerShape(16.dp)
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
             // El título ya aparece en el encabezado. No lo repetimos.
             Text(
                 descripcion,
@@ -97,7 +97,7 @@ fun TarjetaInteriorMPAZ(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(Modifier.padding(14.dp), content = content)
+        Column(Modifier.padding(12.dp), content = content)
     }
 }
 
@@ -144,7 +144,7 @@ fun EtiquetaEstadoMPAZ(estado: String) {
         modifier = Modifier.background(colorFondo, RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
-        Text(estado.replace('_', ' '), fontSize = 11.sp,
+        Text(if (estado == "EN_REVISION") "EN REVISIÓN" else estado.replace('_', ' '), fontSize = 11.sp,
             fontWeight = FontWeight.Bold, color = colorTexto)
     }
 }

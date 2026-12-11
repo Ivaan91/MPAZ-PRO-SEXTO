@@ -227,20 +227,11 @@ fun PantallaActividadesEstudiante(
 
             // RESOLUCION DE ACTIVIDADES
 
-            OutlinedButton(
-
-                enabled =
-                    !estado.enviando &&
-                            !estado.cargandoHistorial,
-
-                onClick = {
-                    viewModel.cerrarActividad()
-                },
-
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Text("Volver a mis actividades")
+            if (actividadId == 0) {
+                TextButton(
+                    enabled = !estado.enviando && !estado.cargandoHistorial,
+                    onClick = { viewModel.cerrarActividad() }
+                ) { Text("Volver a la lista de actividades") }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -457,16 +448,6 @@ fun PantallaActividadesEstudiante(
                                         .typography.titleMedium
                                 )
 
-                                Spacer(Modifier.height(6.dp))
-
-                                Text(
-                                    "OA: ${pregunta.objetivo}",
-
-                                    color = Paleta.TextoSuave,
-
-                                    style = MaterialTheme
-                                        .typography.bodySmall
-                                )
 
                                 Spacer(Modifier.height(8.dp))
 

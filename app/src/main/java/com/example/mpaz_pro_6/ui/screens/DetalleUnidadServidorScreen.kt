@@ -255,7 +255,7 @@ fun PantallaDetalleUnidadServidor(
                 Text("Ruta de aprendizaje", fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, color = Paleta.Texto)
                 Spacer(Modifier.height(4.dp))
-                Text("Toca cada etapa para ver u ocultar su información.",
+                Text("Abre el contenido para estudiarlo y marcarlo como completado.",
                     fontSize = 12.sp, color = Paleta.TextoSuave)
                 Spacer(Modifier.height(8.dp))
 
@@ -332,7 +332,7 @@ fun PantallaDetalleUnidadServidor(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(if (guardandoContenido == contenido.idContenido)
-                                            "Guardando..." else "Marcar como estudiado")
+                                            "Guardando..." else "Completar contenido")
                                     }
                                 }
                             }
@@ -390,13 +390,8 @@ fun PantallaDetalleUnidadServidor(
                                         )
                                     }
                                 }
-                                actividad.preguntas.forEachIndexed { i, pregunta ->
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("${i + 1}. ${pregunta.enunciado}", color = Paleta.Texto)
-                                    pregunta.alternativas.forEach { alternativa ->
-                                        Text("• ${alternativa.texto}", color = Paleta.Texto)
-                                    }
-                                }
+                                Text(cantidadMPAZ(actividad.preguntas.size, "pregunta", "preguntas"),
+                                    color = Paleta.TextoSuave, fontSize = 12.sp)
                                 Spacer(Modifier.height(12.dp))
                                 Button(
                                     onClick = {
@@ -405,7 +400,7 @@ fun PantallaDetalleUnidadServidor(
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = Paleta.Azul)
                                 ) {
-                                    Text("Ir a resolver la actividad")
+                                    Text("Abrir actividad")
                                 }
                                 Text(
                                     "Abre esta actividad para responder las preguntas.",

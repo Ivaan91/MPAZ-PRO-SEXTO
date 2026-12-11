@@ -235,7 +235,7 @@ fun PantallaActividadesDocente(
             )
         }
 
-        opciones.distinctBy { it.idUnidad }.forEach { unidad ->
+        opciones.distinctBy { it.idUnidad }.sortedBy { numeroUnidadMPAZ(it.unidad) }.forEach { unidad ->
 
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp)

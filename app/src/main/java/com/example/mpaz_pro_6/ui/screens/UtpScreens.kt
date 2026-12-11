@@ -162,7 +162,7 @@ fun PantallaHomeUTP(navController: NavHostController) {
 
         if (!mostrandoLista) {
             TarjetaInteriorMPAZ {
-                Text("${pendientes.size} revisiones pendientes", color = Paleta.AzulOscuro, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(cantidadMPAZ(pendientes.size, "revisión pendiente", "revisiones pendientes"), color = Paleta.AzulOscuro, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(if (pendientes.isEmpty()) "No hay unidades por revisar." else "Selecciona un docente o revisa todas.", color = Paleta.TextoSuave, fontSize = 12.sp)
             }
             Spacer(Modifier.height(12.dp))
@@ -196,13 +196,13 @@ fun PantallaHomeUTP(navController: NavHostController) {
                 if (docenteFiltro != null) {
                     listOf(listOf("TODAS" to "Todas", "EN_REVISION" to "Pendientes"), listOf("BORRADOR" to "Borradores", "AUTORIZADA" to "Autorizadas", "RECHAZADA" to "Rechazadas")).forEach { fila ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            fila.forEach { (valor, texto) -> FilterChip(selected = filtroEstado == valor, onClick = { filtroEstado = valor }, label = { Text(texto, fontSize = 10.sp) }, modifier = Modifier.weight(1f)) }
+                            fila.forEach { (valor, texto) -> FilterChip(selected = filtroEstado == valor, onClick = { filtroEstado = valor }, label = { Text(texto, fontSize = 10.sp) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Paleta.AzulClaro, selectedLabelColor = Paleta.AzulOscuro), modifier = Modifier.weight(1f)) }
                         }
                     }
                 }
                 val lista = if (docenteFiltro == null) visibles else unidadesDocente.filter { filtroEstado == "TODAS" || it.estado == filtroEstado }
                 if (lista.isEmpty() && !cargando && errorMensaje == null) AvisoInteriorMPAZ("No hay unidades en esta categoría.")
-                lista.forEach { unidad ->
+                lista.sortedWith(compareBy({ it.asignatura }, { numeroUnidadMPAZ(it.titulo) }, { it.idUnidad })).forEach { unidad ->
                     TarjetaInteriorMPAZ(Modifier.padding(top = 8.dp)) {
                         Text(unidad.titulo, fontWeight = FontWeight.Bold, color = Paleta.Texto)
                         Text(unidad.asignatura, color = Paleta.TextoSuave, fontSize = 12.sp)
@@ -227,7 +227,7 @@ fun PantallaHomeUTP(navController: NavHostController) {
                 colors = CardDefaults.cardColors(containerColor = Paleta.AzulOscuro),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Column(Modifier.padding(20.dp)) {
+                Column(Modifier.padding(14.dp)) {
                     Text(
                         seleccionada?.asignatura ?: "Gestión académica",
                         color = Color(0xFFBFDBFE), fontSize = 12.sp,

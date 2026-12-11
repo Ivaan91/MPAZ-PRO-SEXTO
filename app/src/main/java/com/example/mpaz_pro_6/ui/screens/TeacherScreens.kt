@@ -107,7 +107,7 @@ fun PantallaHomeDocente(navController: NavHostController) {
         Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(if (cargando) "Cargando…" else "${unidades.size} unidades · ${unidades.count { it.estado == "EN_REVISION" }} en revisión", fontSize = 12.sp, color = Paleta.TextoSuave, modifier = Modifier.weight(1f))
+            Text(if (cargando) "Cargando…" else "${cantidadMPAZ(unidades.size, "unidad", "unidades")} · ${unidades.count { it.estado == "EN_REVISION" }} en revisión", fontSize = 12.sp, color = Paleta.TextoSuave, modifier = Modifier.weight(1f))
             TextButton(enabled = !cargando, onClick = { scope.launch {
                 cargando = true; error = null
                 try { cargarResumen() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = "No fue posible actualizar los datos." } finally { cargando = false }
@@ -135,14 +135,14 @@ fun PantallaHomeDocente(navController: NavHostController) {
         if (!cargando && error == null && unidades.isEmpty()) {
             Text("Aún no tienes unidades. Crea tu primera unidad para comenzar.", color = Paleta.TextoSuave)
         }
-        unidades.forEach { unidad ->
+        unidades.sortedWith(compareBy({ numeroUnidadMPAZ(it.titulo) }, { it.idUnidad })).forEach { unidad ->
             TarjetaInteriorMPAZ(Modifier.padding(top = 8.dp).clickable { navController.navigate("mis_unidades_servidor?unidadId=${unidad.idUnidad}") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(unidad.titulo, color = Paleta.Texto, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
                         EtiquetaEstadoMPAZ(unidad.estado)
-                        Text("${unidad.totalContenidos} contenidos", fontSize = 12.sp, color = Paleta.TextoSuave)
+                        Text(cantidadMPAZ(unidad.totalContenidos, "contenido", "contenidos") + " · " + cantidadMPAZ(actividades.count { it.idUnidad == unidad.idUnidad }, "actividad", "actividades"), fontSize = 12.sp, color = Paleta.TextoSuave)
                     }
                     Icon(Icons.Default.ChevronRight, "Gestionar unidad", tint = Paleta.Azul)
                 }

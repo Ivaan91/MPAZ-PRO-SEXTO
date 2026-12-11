@@ -33,6 +33,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
     var cargando by remember { mutableStateOf(true) }
     var guardando by remember { mutableStateOf(false) }
     var mensaje by remember { mutableStateOf<String?>(null) }
+    var unidadCreadaId by rememberSaveable { mutableStateOf<Int?>(null) }
     var errorMensaje by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -68,7 +69,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
         EncabezadoInteriorMPAZ(
             navController,
             titulo = "Crear unidad académica",
-            descripcion = "Organiza el aprendizaje por asignatura y objetivo curricular antes de preparar contenidos."
+            descripcion = "Elige un objetivo y escribe el tema de tu unidad."
         )
         Spacer(Modifier.height(20.dp))
         if (cargando) {
@@ -152,6 +153,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
                             guardando = true
                             errorMensaje = null
                             mensaje = null
+                            unidadCreadaId = null
                             try {
                                 val respuesta = RetrofitClient.academicoApi.crearUnidad(
                                     "Bearer $token",
@@ -163,6 +165,7 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
                                     )
                                 )
                                 mensaje = "${respuesta.unidad.titulo} creada. Ya puedes agregar contenidos."
+                                unidadCreadaId = respuesta.unidad.idUnidad
                                 titulo = ""
                                 descripcion = ""
                                 idOa = null
@@ -192,6 +195,13 @@ fun PantallaCrearUnidadServidor(navController: NavHostController) {
         mensaje?.let {
             Spacer(Modifier.height(12.dp))
             AvisoInteriorMPAZ(it, exito = true)
+            unidadCreadaId?.let { id ->
+                Button(modifier = Modifier.fillMaxWidth(), onClick = {
+                    navController.navigate("mis_unidades_servidor?unidadId=$id") {
+                        popUpTo("crear_unidad_servidor") { inclusive = true }
+                    }
+                }) { Text("Gestionar unidad creada") }
+            }
         }
         errorMensaje?.let {
             Spacer(Modifier.height(12.dp))

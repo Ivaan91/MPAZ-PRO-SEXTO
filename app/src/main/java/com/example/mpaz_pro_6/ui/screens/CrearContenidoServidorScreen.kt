@@ -152,7 +152,7 @@ fun PantallaCrearContenidoServidor(navController: NavHostController, unidadId: I
             AvisoContenidoDocente("No tienes unidades en borrador disponibles.", Paleta.AzulClaro,
                 Paleta.AzulOscuro)
         } else {
-            opciones.forEach { opcion ->
+            opciones.sortedBy { numeroUnidadMPAZ(it.unidad) }.forEach { opcion ->
                 val activa = seleccionada == opcion
                 Card(
                     modifier = Modifier
@@ -209,6 +209,7 @@ fun PantallaCrearContenidoServidor(navController: NavHostController, unidadId: I
         }
 
         contenidos.forEach { contenido ->
+            var expandido by remember(contenido.idContenido) { mutableStateOf(false) }
             Card(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -225,7 +226,12 @@ fun PantallaCrearContenidoServidor(navController: NavHostController, unidadId: I
                                 RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
                     }
                     Spacer(Modifier.height(7.dp))
-                    Text(contenido.explicacion, color = Paleta.TextoSuave, fontSize = 13.sp)
+                    Text(contenido.explicacion, color = Paleta.TextoSuave, fontSize = 13.sp,
+                        maxLines = if (expandido) Int.MAX_VALUE else 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    TextButton(onClick = { expandido = !expandido }) {
+                        Text(if (expandido) "Ver menos" else "Ver contenido completo")
+                    }
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
                         enabled = !bloqueado && !cargandoContenidos,

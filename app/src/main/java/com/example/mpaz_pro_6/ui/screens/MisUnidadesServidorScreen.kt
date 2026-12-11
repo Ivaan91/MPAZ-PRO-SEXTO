@@ -26,6 +26,7 @@ fun PantallaMisUnidadesServidor(navController: NavHostController, unidadId: Int 
     var procesandoId by remember { mutableStateOf<Int?>(null) }
     var mensaje by remember { mutableStateOf<String?>(null) }
     var errorMensaje by remember { mutableStateOf<String?>(null) }
+    var confirmarEnvio by remember { mutableStateOf<UnidadPropiaApi?>(null) }
 
     suspend fun cargar() {
         val token = SesionActual.token
@@ -46,6 +47,45 @@ fun PantallaMisUnidadesServidor(navController: NavHostController, unidadId: Int 
         }
     }
 
+    confirmarEnvio?.let { unidad ->
+        AlertDialog(
+            onDismissRequest = { confirmarEnvio = null },
+            title = { Text("Enviar a revisión") },
+            text = { Text("¿Enviar ${unidad.titulo} a UTP? No podrás editarla mientras esté en revisión. Comprueba que el contenido y las actividades estén listos.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarEnvio = null
+                    procesandoId = unidad.idUnidad
+                    scope.launch {
+                        errorMensaje = null
+                        mensaje = null
+                        try {
+                            val token = SesionActual.token ?: throw IllegalStateException("Sesión no disponible")
+                            val respuesta = RetrofitClient.academicoApi.enviarUnidadRevision("Bearer $token", unidad.idUnidad)
+                            mensaje = respuesta.mensaje
+                            cargar()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: HttpException) {
+                            errorMensaje = when (e.code()) {
+                                400 -> "Revisa que la unidad tenga contenido."
+                                401 -> "Sesión vencida."
+                                403 -> "No tienes permiso para enviar esta unidad."
+                                409 -> "La unidad cambió de estado. Actualiza la lista."
+                                else -> "No se pudo enviar (HTTP ${e.code()})."
+                            }
+                        } catch (e: Exception) {
+                            errorMensaje = "No se pudo confirmar el envío. Actualiza la lista antes de volver a intentarlo."
+                        } finally {
+                            procesandoId = null
+                        }
+                    }
+                }) { Text("Enviar a UTP") }
+            },
+            dismissButton = { TextButton(onClick = { confirmarEnvio = null }) { Text("Cancelar") } }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -58,10 +98,10 @@ fun PantallaMisUnidadesServidor(navController: NavHostController, unidadId: Int 
         EncabezadoInteriorMPAZ(
             navController,
             titulo = if (unidadId == 0) "Mis unidades" else "Gestionar unidad",
-            descripcion = "Gestiona contenidos, actividades, revisión y asignaciones según el estado de la unidad."
+            descripcion = "Elige el siguiente paso de tu unidad."
         )
         Spacer(Modifier.height(18.dp))
-        SeccionInteriorMPAZ("Mis unidades", "Información recuperada del microservicio Académico")
+        if (unidadId == 0) SeccionInteriorMPAZ("Mis unidades")
 
         BotonActualizarMPAZ(
             texto = "Actualizar lista",
@@ -90,7 +130,7 @@ fun PantallaMisUnidadesServidor(navController: NavHostController, unidadId: Int 
             AvisoInteriorMPAZ("Aún no has creado unidades académicas.")
         }
 
-        unidades.forEach { unidad ->
+        unidades.sortedWith(compareBy({ numeroUnidadMPAZ(it.titulo) }, { it.idUnidad })).forEach { unidad ->
             TarjetaInteriorMPAZ(Modifier.padding(bottom = 12.dp)) {
                 Text(
                     unidad.asignatura,
@@ -181,7 +221,7 @@ fun PantallaMisUnidadesServidor(navController: NavHostController, unidadId: Int 
                         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = procesandoId == null,
                             onClick = { navController.navigate("actividades_docente_servidor?unidadId=${unidad.idUnidad}") }) { Text("2. Crear actividades e intentos") }
                         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = procesandoId == null && unidad.totalContenidos > 0,
-                            onClick = { navController.navigate("crear_contenido_servidor?unidadId=${unidad.idUnidad}") }) { Text("3. Enviar a UTP desde contenidos") }
+                            onClick = { confirmarEnvio = unidad }) { Text("3. Enviar a UTP") }
                     }
                     "EN_REVISION" -> AvisoInteriorMPAZ("Esperando decisión de UTP.")
                     "AUTORIZADA" -> {
